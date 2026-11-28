@@ -1155,22 +1155,27 @@
     });
   }
 
-  /* أصوات طبيعة مجانية (بدون موسيقى) — بتشتغل لما تختارها بس، فالتطبيق خفيف.
-     المصادر (Wikimedia Commons):
-     مطر: "Listening to Raindrops (large loop)" — ملكية عامة
-     رياح: "Gentle breeze and birds singing" — ملكية عامة
-     أجواء ريف: "Nature sounds ambience in a Dordogne pond" — CC BY 3.0 */
+  /* أصوات طبيعة مجانية (بدون موسيقى) — ملفات صغيرة محفوظة على سيرفر التطبيق نفسه.
+     المصادر (Wikimedia Commons): مطر ورياح ملكية عامة، أجواء الريف CC BY 3.0 */
   const NATURE_SOUNDS = {
-    rain: 'https://upload.wikimedia.org/wikipedia/commons/d/d0/Listening_to_Raindrops_%281035382_-_large_loop%29.mp3',
-    wind: 'https://upload.wikimedia.org/wikipedia/commons/0/0e/Gentle_breeze_and_birds_singing.ogg',
-    farm: 'https://upload.wikimedia.org/wikipedia/commons/f/fe/Nature_sounds_ambience_in_a_Dordogne_pond.ogg',
+    rain: '/sounds/rain.mp3',
+    wind: '/sounds/wind.ogg',
+    farm: '/sounds/farm.ogg',
   };
+
+  function soundStatus(msg) {
+    const line = $('#soundStatus');
+    if (!line) return;
+    line.textContent = msg || '';
+    line.hidden = !msg;
+  }
 
   function stopNature() {
     if (focus.audio) {
       try { focus.audio.pause(); } catch (_) {}
       focus.audio = null;
     }
+    soundStatus('');
   }
 
   function setFocusSound(mode) {
@@ -1181,11 +1186,26 @@
       const audio = new Audio(src);
       audio.loop = true;
       audio.volume = 0.5;
-      audio.play().catch(() => {
-        showToast('مش قادر أشغّل الصوت دلوقتي — اتأكد من النت.', true);
-      });
       focus.audio = audio;
-    } catch (_) {}
+      soundStatus('بيحمّل الصوت…');
+      const fail = () => {
+        if (focus.audio !== audio) return;
+        stopNature();
+        $('#focusSound').value = 'off';
+        soundStatus('الصوت مش راضي يشتغل. اتأكد من النت وجرّب تاني.');
+      };
+      audio.addEventListener('playing', () => {
+        if (focus.audio === audio) soundStatus('شغال في الخلفية');
+      });
+      audio.addEventListener('waiting', () => {
+        if (focus.audio === audio) soundStatus('بيحمّل الصوت…');
+      });
+      audio.addEventListener('error', fail);
+      const attempt = audio.play();
+      if (attempt && attempt.catch) attempt.catch(fail);
+    } catch (_) {
+      soundStatus('الصوت مش راضي يشتغل. جرّب تاني.');
+    }
   }
 
   function openFocus(dayKey, taskId) {
