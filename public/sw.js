@@ -2,7 +2,7 @@
 
 /* قاوم — service worker: يخلي التطبيق يفتح من غير نت */
 
-const VERSION = 'qawem-v2';
+const VERSION = 'qawem-v3';
 const SHELL = [
   '/',
   '/styles.css',
@@ -57,18 +57,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  /* شبكة أولًا عشان أي تحديث يوصل فورًا، والكاش للأوفلاين بس */
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(VERSION).then((cache) => cache.put(request, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => cached);
-    })
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(VERSION).then((cache) => cache.put(request, copy)).catch(() => {});
+        }
+        return response;
+      })
+      .catch(() => caches.match(request))
   );
 });
