@@ -2,7 +2,7 @@
 
 /* قاوم — service worker: يخلي التطبيق يفتح من غير نت */
 
-const VERSION = 'qawem-v1';
+const VERSION = 'qawem-v2';
 const SHELL = [
   '/',
   '/styles.css',

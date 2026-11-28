@@ -248,6 +248,7 @@
     saveTimer: null,
     toastTimer: null,
     undo: null,
+    dhikrTimer: null,
   };
 
   const weekKeys = (key) => {
@@ -1349,10 +1350,62 @@
     $('#focusStart').focus();
   }
 
+  /* ====================== صوت القرآن في الخلفية ====================== */
+
+  const SURAH_NAMES = [
+    'الفاتحة', 'البقرة', 'آل عمران', 'النساء', 'المائدة', 'الأنعام', 'الأعراف', 'الأنفال', 'التوبة', 'يونس',
+    'هود', 'يوسف', 'الرعد', 'إبراهيم', 'الحجر', 'النحل', 'الإسراء', 'الكهف', 'مريم', 'طه',
+    'الأنبياء', 'الحج', 'المؤمنون', 'النور', 'الفرقان', 'الشعراء', 'النمل', 'القصص', 'العنكبوت', 'الروم',
+    'لقمان', 'السجدة', 'الأحزاب', 'سبأ', 'فاطر', 'يس', 'الصافات', 'ص', 'الزمر', 'غافر',
+    'فصلت', 'الشورى', 'الزخرف', 'الدخان', 'الجاثية', 'الأحقاف', 'محمد', 'الفتح', 'الحجرات', 'ق',
+    'الذاريات', 'الطور', 'النجم', 'القمر', 'الرحمن', 'الواقعة', 'الحديد', 'المجادلة', 'الحشر', 'الممتحنة',
+    'الصف', 'الجمعة', 'المنافقون', 'التغابن', 'الطلاق', 'التحريم', 'الملك', 'القلم', 'الحاقة', 'المعارج',
+    'نوح', 'الجن', 'المزمل', 'المدثر', 'القيامة', 'الإنسان', 'المرسلات', 'النبأ', 'النازعات', 'عبس',
+    'التكوير', 'الانفطار', 'المطففين', 'الانشقاق', 'البروج', 'الطارق', 'الأعلى', 'الغاشية', 'الفجر', 'البلد',
+    'الشمس', 'الليل', 'الضحى', 'الشرح', 'التين', 'العلق', 'القدر', 'البينة', 'الزلزلة', 'العاديات',
+    'القارعة', 'التكاثر', 'العصر', 'الهمزة', 'الفيل', 'قريش', 'الماعون', 'الكوثر', 'الكافرون', 'النصر',
+    'المسد', 'الإخلاص', 'الفلق', 'الناس',
+  ];
+
+  /* تلاوة الشيخ محمد صديق المنشاوي (مرتل) — مصدر مجاني موثوق quranicaudio.com */
+  const QURAN_AUDIO_BASE = 'https://download.quranicaudio.com/quran/muhammad_siddeeq_al-minshaawee/';
+
+  function stopQuran() {
+    if (focus.quran) {
+      try { focus.quran.audio.pause(); } catch (_) {}
+      focus.quran = null;
+    }
+    const now = $('#quranNow');
+    const next = $('#quranNext');
+    if (now) now.hidden = true;
+    if (next) next.hidden = true;
+  }
+
+  function playRandomSurah() {
+    stopQuran();
+    const n = 1 + Math.floor(Math.random() * 114);
+    const audio = new Audio(QURAN_AUDIO_BASE + String(n).padStart(3, '0') + '.mp3');
+    audio.play().catch(() => {
+      showToast('مش قادر أشغّل التلاوة دلوقتي — اتأكد من النت.', true);
+    });
+    focus.quran = { audio, surah: n };
+    const now = $('#quranNow');
+    now.textContent = `سورة ${SURAH_NAMES[n - 1]}`;
+    now.hidden = false;
+    $('#quranNext').hidden = false;
+  }
+
+  function setFocusSound(mode) {
+    setAmbient(mode === 'calm');
+    if (mode === 'quran') playRandomSurah();
+    else stopQuran();
+  }
+
   function closeFocus() {
     stopTimer();
-    $('#focusSound').checked = false;
+    $('#focusSound').value = 'off';
     setAmbient(false);
+    stopQuran();
     $('#focus').hidden = true;
     document.body.classList.remove('is-focusing');
     focus.dayKey = null;
@@ -1375,6 +1428,158 @@
     });
   }
 
+  /* ====================== الأذكار ====================== */
+
+  const AYAT_AL_KURSI = 'اللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ، لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ، لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ، مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ، يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ، وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ، وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ، وَلَا يَئُودُهُ حِفْظُهُمَا، وَهُوَ الْعَلِيُّ الْعَظِيمُ';
+  const IKHLAS_MUAWWIDHAT = 'سورة الإخلاص: قُلْ هُوَ اللَّهُ أَحَدٌ، اللَّهُ الصَّمَدُ، لَمْ يَلِدْ وَلَمْ يُولَدْ، وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ. سورة الفلق: قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ، مِنْ شَرِّ مَا خَلَقَ، وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ، وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ، وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ. سورة الناس: قُلْ أَعُوذُ بِرَبِّ النَّاسِ، مَلِكِ النَّاسِ، إِلَهِ النَّاسِ، مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ، الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ، مِنَ الْجِنَّةِ وَالنَّاسِ';
+  const SAYYID_ISTIGHFAR = 'اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي، وأبوء بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت';
+  const BISMILLAH_LLAZHI = 'بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم';
+  const RADITU = 'رضيت بالله ربا، وبالإسلام دينا، وبمحمد صلى الله عليه وسلم نبيا';
+  const HASBIYALLAH = 'حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم';
+
+  const ADHKAR = {
+    morning: [
+      { t: `آية الكرسي: ${AYAT_AL_KURSI}`, c: 'مرة واحدة' },
+      { t: IKHLAS_MUAWWIDHAT, c: '٣ مرات' },
+      { t: 'أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، رب أسألك خير ما في هذا اليوم وخير ما بعده، وأعوذ بك من شر ما في هذا اليوم وشر ما بعده، رب أعوذ بك من الكسل وسوء الكبر، رب أعوذ بك من عذاب في النار وعذاب في القبر', c: 'مرة واحدة' },
+      { t: `سيد الاستغفار: ${SAYYID_ISTIGHFAR}`, c: 'مرة واحدة' },
+      { t: 'اللهم بك أصبحنا وبك أمسينا، وبك نحيا وبك نموت، وإليك النشور', c: 'مرة واحدة' },
+      { t: BISMILLAH_LLAZHI, c: '٣ مرات' },
+      { t: RADITU, c: '٣ مرات' },
+      { t: HASBIYALLAH, c: '٧ مرات' },
+      { t: 'سبحان الله وبحمده', c: '١٠٠ مرة' },
+      { t: 'اللهم صل وسلم وبارك على نبينا محمد', c: '١٠ مرات' },
+    ],
+    evening: [
+      { t: `آية الكرسي: ${AYAT_AL_KURSI}`, c: 'مرة واحدة' },
+      { t: IKHLAS_MUAWWIDHAT, c: '٣ مرات' },
+      { t: 'أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، رب أسألك خير ما في هذه الليلة وخير ما بعدها، وأعوذ بك من شر ما فيها وشر ما بعدها، رب أعوذ بك من الكسل وسوء الكبر، رب أعوذ بك من عذاب في النار وعذاب في القبر', c: 'مرة واحدة' },
+      { t: 'اللهم بك أمسينا وبك أصبحنا، وبك نحيا وبك نموت، وإليك المصير', c: 'مرة واحدة' },
+      { t: `سيد الاستغفار: ${SAYYID_ISTIGHFAR}`, c: 'مرة واحدة' },
+      { t: BISMILLAH_LLAZHI, c: '٣ مرات' },
+      { t: RADITU, c: '٣ مرات' },
+      { t: HASBIYALLAH, c: '٧ مرات' },
+      { t: 'أعوذ بكلمات الله التامات من شر ما خلق', c: '٣ مرات' },
+      { t: 'سبحان الله وبحمده', c: '١٠٠ مرة' },
+      { t: 'اللهم صل وسلم وبارك على نبينا محمد', c: '١٠ مرات' },
+    ],
+  };
+
+  const REMINDER_DHIKR = [
+    'اللهم صلِّ وسلم على نبينا محمد ﷺ',
+    'سبحان الله',
+    'الحمد لله',
+    'لا إله إلا الله',
+    'الله أكبر',
+  ];
+
+  const ADHKAR_KEY = 'qawem:adhkar:v1';
+  let adhkarKind = 'morning';
+  let dhikrIndex = 0;
+
+  function adhkarSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem(ADHKAR_KEY) || 'null');
+      if (s && typeof s === 'object') return { on: !!s.on, every: [15, 30, 60].includes(s.every) ? s.every : 30 };
+    } catch (_) {}
+    return { on: false, every: 30 };
+  }
+
+  function saveAdhkarSettings(s) {
+    localStorage.setItem(ADHKAR_KEY, JSON.stringify(s));
+  }
+
+  function dhikrTick() {
+    const dhikr = REMINDER_DHIKR[dhikrIndex % REMINDER_DHIKR.length];
+    dhikrIndex += 1;
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification('قاوم', { body: dhikr, icon: '/icons/icon-192.png' });
+        return;
+      } catch (_) {}
+    }
+    showToast(dhikr, false);
+  }
+
+  function stopDhikrReminders() {
+    if (app.dhikrTimer) clearInterval(app.dhikrTimer);
+    app.dhikrTimer = null;
+  }
+
+  function startDhikrReminders(minutes) {
+    stopDhikrReminders();
+    app.dhikrTimer = setInterval(dhikrTick, minutes * 60 * 1000);
+  }
+
+  function renderAdhkar() {
+    const list = $('#adhkarList');
+    if (!list) return;
+    list.innerHTML = '';
+    ADHKAR[adhkarKind].forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'dhikr';
+      const text = document.createElement('p');
+      text.className = 'dhikr-text';
+      text.textContent = item.t;
+      const count = document.createElement('span');
+      count.className = 'dhikr-count';
+      count.textContent = item.c;
+      card.append(text, count);
+      list.append(card);
+    });
+  }
+
+  function bindAdhkar() {
+    const remindToggle = $('#adhkarRemind');
+    const everySelect = $('#adhkarEvery');
+    if (!remindToggle || !everySelect) return;
+
+    document.querySelectorAll('.adhkar-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        adhkarKind = btn.dataset.kind;
+        document.querySelectorAll('.adhkar-tab').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+          b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+        });
+        renderAdhkar();
+      });
+    });
+
+    const settings = adhkarSettings();
+    remindToggle.checked = settings.on;
+    everySelect.value = String(settings.every);
+    if (settings.on) startDhikrReminders(settings.every);
+
+    remindToggle.addEventListener('change', () => {
+      const s = adhkarSettings();
+      s.on = remindToggle.checked;
+      s.every = Number(everySelect.value);
+      saveAdhkarSettings(s);
+      if (s.on) {
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().then((perm) => {
+            if (perm !== 'granted') {
+              showToast('الإشعارات مقفولة من المتصفح — التذكير هيظهر جوه التطبيق بس.', false);
+            }
+          });
+        } else if ('Notification' in window && Notification.permission === 'denied') {
+          showToast('الإشعارات مقفولة من المتصفح — التذكير هيظهر جوه التطبيق بس.', false);
+        }
+        startDhikrReminders(s.every);
+        showToast('التذكير اشتغل — أول ذِكر بعد الفترة اللي اخترتها.', false);
+      } else {
+        stopDhikrReminders();
+      }
+    });
+
+    everySelect.addEventListener('change', () => {
+      const s = adhkarSettings();
+      s.every = Number(everySelect.value);
+      saveAdhkarSettings(s);
+      if (s.on) startDhikrReminders(s.every);
+    });
+  }
+
   function renderAll() {
     renderWeekLabel();
     renderHero();
@@ -1384,6 +1589,7 @@
     renderRoutines();
     renderSuggestions();
     renderTemplates();
+    renderAdhkar();
     renderReview();
   }
 
@@ -1599,6 +1805,7 @@
 
   function showAuth() {
     app.user = null;
+    stopDhikrReminders();
     closeUserMenu();
     $('#appView').hidden = true;
     $('#authView').hidden = false;
@@ -2094,7 +2301,8 @@
       document.querySelectorAll('.focus-mode').forEach((btn) => {
         btn.addEventListener('click', () => setFocusMode(Number(btn.dataset.min)));
       });
-      $('#focusSound').addEventListener('change', (event) => setAmbient(event.target.checked));
+      $('#focusSound').addEventListener('change', (event) => setFocusSound(event.target.value));
+      $('#quranNext').addEventListener('click', playRandomSurah);
       focusOverlay.addEventListener('click', (event) => {
         if (event.target === focusOverlay) closeFocus();
       });
@@ -2112,6 +2320,7 @@
     bindAuth();
     bindPlanner();
     bindV2();
+    bindAdhkar();
 
     try {
       const ui = JSON.parse(localStorage.getItem(UI_KEY) || 'null');

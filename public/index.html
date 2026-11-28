@@ -174,6 +174,7 @@
                 <button type="button" class="tools-tab is-active" id="tabSug" role="tab" aria-selected="true" aria-controls="suggestions">اقتراحات</button>
                 <button type="button" class="tools-tab" id="tabRoutines" role="tab" aria-selected="false" aria-controls="routines">روتين</button>
                 <button type="button" class="tools-tab" id="tabTemplates" role="tab" aria-selected="false" aria-controls="templates">قوالب</button>
+                <button type="button" class="tools-tab" id="tabAdhkar" role="tab" aria-selected="false" aria-controls="adhkar">أذكار</button>
               </div>
 
               <div class="tools-panel" id="suggestions" role="tabpanel" aria-labelledby="tabSug">
@@ -196,6 +197,26 @@
               <div class="tools-panel" id="templates" role="tabpanel" aria-labelledby="tabTemplates" hidden>
                 <p class="tools-hint">جداول كاملة بضغطة واحدة على اليوم المختار.</p>
                 <div id="templateList" class="template-list"></div>
+              </div>
+
+              <div class="tools-panel" id="adhkar" role="tabpanel" aria-labelledby="tabAdhkar" hidden>
+                <div class="adhkar-switch" role="tablist" aria-label="أذكار الصباح أو المساء">
+                  <button type="button" class="adhkar-tab is-active" id="adhkarMorningTab" data-kind="morning" role="tab" aria-selected="true">الصباح</button>
+                  <button type="button" class="adhkar-tab" id="adhkarEveningTab" data-kind="evening" role="tab" aria-selected="false">المساء</button>
+                </div>
+                <div id="adhkarList" class="adhkar-list"></div>
+                <div class="adhkar-remind">
+                  <label class="switch">
+                    <input type="checkbox" id="adhkarRemind" />
+                    <span>فكّرني بذِكر كل شوية</span>
+                  </label>
+                  <select id="adhkarEvery" class="select" aria-label="معدل التذكير">
+                    <option value="15">كل 15 دقيقة</option>
+                    <option value="30" selected>كل 30 دقيقة</option>
+                    <option value="60">كل ساعة</option>
+                  </select>
+                  <p class="tools-hint">التذكير بيشتغل والتطبيق مفتوح بس — مفيش إشعارات في الخلفية على النسخة المجانية.</p>
+                </div>
               </div>
             </section>
           </aside>
@@ -262,10 +283,16 @@
           <button type="button" class="btn btn-primary" id="focusStart">ابدأ</button>
           <button type="button" class="btn btn-ghost" id="focusDone">المهمة خلصت</button>
         </div>
-        <label class="focus-sound">
-          <input type="checkbox" id="focusSound" />
-          <span>صوت هادي في الخلفية</span>
-        </label>
+        <div class="focus-sound-row">
+          <label for="focusSound">صوت الخلفية</label>
+          <select id="focusSound" class="select">
+            <option value="off">بدون</option>
+            <option value="calm">هادئ</option>
+            <option value="quran">قرآن — سورة بالحظ (المنشاوي)</option>
+          </select>
+          <button type="button" class="btn btn-quiet btn-sm" id="quranNext" hidden>سورة تانية</button>
+        </div>
+        <p class="focus-quran-now" id="quranNow" hidden></p>
         <p class="focus-meta" id="focusMeta">جلسات النهارده: 0</p>
         <button type="button" class="focus-close" id="focusClose" aria-label="اقفل شاشة التركيز">×</button>
       </div>
