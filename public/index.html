@@ -17,7 +17,7 @@
     <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="stylesheet" href="/fonts/cairo.css" />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=4" />
   </head>
   <body>
     <a class="skip" href="#main">روح للمحتوى</a>
@@ -170,13 +170,8 @@
         <div class="wrap layout">
           <aside class="rail">
             <section class="card" id="tools">
-              <div class="tools-tabs" role="tablist" aria-label="أدوات">
-                <button type="button" class="tools-tab is-active" id="tabSug" role="tab" aria-selected="true" aria-controls="suggestions">اقتراحات</button>
-                <button type="button" class="tools-tab" id="tabRoutines" role="tab" aria-selected="false" aria-controls="routines">روتين</button>
-                <button type="button" class="tools-tab" id="tabTemplates" role="tab" aria-selected="false" aria-controls="templates">قوالب</button>
-              </div>
-
-              <div class="tools-panel" id="suggestions" role="tabpanel" aria-labelledby="tabSug">
+              <h2>اقتراحات</h2>
+              <div class="tools-panel" id="suggestions">
                 <div class="target-row">
                   <label for="targetDay">هتتضاف على</label>
                   <select id="targetDay" class="select"></select>
@@ -186,16 +181,6 @@
                   </label>
                 </div>
                 <div id="suggestionList" class="suggestion-list"></div>
-              </div>
-
-              <div class="tools-panel" id="routines" role="tabpanel" aria-labelledby="tabRoutines" hidden>
-                <p class="tools-hint">مجموعة مهام متتابعة بأوقاتها، بتتحمّل بضغطة على اليوم المختار.</p>
-                <div id="routineList" class="routine-list"></div>
-              </div>
-
-              <div class="tools-panel" id="templates" role="tabpanel" aria-labelledby="tabTemplates" hidden>
-                <p class="tools-hint">جداول كاملة بضغطة واحدة على اليوم المختار.</p>
-                <div id="templateList" class="template-list"></div>
               </div>
             </section>
           </aside>
@@ -282,6 +267,6 @@
       <button type="button" id="toastUndo">تراجع</button>
     </div>
 
-    <script src="/app.js" defer></script>
+    <script src="/app.js?v=4" defer></script>
   </body>
 </html>

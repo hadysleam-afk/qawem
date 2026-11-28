@@ -76,99 +76,6 @@
     },
   ];
 
-  const TEMPLATES = [
-    {
-      id: 'normal',
-      icon: 'calendar',
-      name: 'يوم عادي',
-      hint: 'كلية + كورس + حفظ + محتوى',
-      blocks: [
-        { time: '9:00 – 9:30', title: 'صحى وفطار', tag: 'habit' },
-        { time: '9:30 – 11:00', title: 'مذاكرة كلية', tag: 'study' },
-        { time: '11:00 – 12:45', title: 'كورس', tag: 'study' },
-        { time: '12:45 – 1:45', title: 'صلاة وغدا', tag: 'habit' },
-        { time: '1:45 – 3:15', title: 'مذاكرة كلية', tag: 'study' },
-        { time: '3:15 – 4:00', title: 'فريلانس', tag: 'work' },
-        { time: '4:00 – 5:00', title: 'محتوى', tag: 'work' },
-        { time: '5:00 – 5:20', title: 'إنجليزي وقراءة', tag: 'habit' },
-        { time: '5:20 – 6:30', title: 'حفظ وجه أول', tag: 'habit' },
-        { time: '6:30 – 7:30', title: 'عشا', tag: 'habit' },
-        { time: '7:30 – 9:00', title: 'كورس', tag: 'study' },
-        { time: '9:00 – 9:45', title: 'حفظ وجه تاني', tag: 'habit' },
-        { time: '9:45 – 10:15', title: 'مراجعة الحفظ', tag: 'habit' },
-      ],
-    },
-    {
-      id: 'light',
-      icon: 'bookmark',
-      name: 'يوم خفيف',
-      hint: 'راحة ومهام خفيفة',
-      blocks: [
-        { time: '9:00 – 9:30', title: 'صحى وفطار', tag: 'habit' },
-        { time: '9:30 – 10:30', title: 'قراءة أو مراجعة خفيفة', tag: 'study' },
-        { time: '10:30 – 11:30', title: 'مشي أو مشوار قريب', tag: 'habit' },
-        { time: '12:00 – 1:30', title: 'صلاة وغدا', tag: 'habit' },
-        { time: '1:30 – 3:00', title: 'راحة أو قيلولة', tag: 'habit' },
-        { time: '3:00 – 4:00', title: 'مهمة خفيفة في البيت', tag: 'habit' },
-        { time: '4:00 – 5:00', title: 'هواية أو محتوى بتحبه', tag: 'habit' },
-        { time: '5:00 – 5:30', title: 'قرآن وذكر', tag: 'habit' },
-        { time: '7:00 – 8:00', title: 'عشا وقعدة مع الأهل', tag: 'habit' },
-        { time: '8:00 – 9:00', title: 'تجهيز بكرة', tag: 'habit' },
-      ],
-    },
-    {
-      id: 'out',
-      icon: 'bus',
-      name: 'يوم مشاوير',
-      hint: 'معظم اليوم بره',
-      blocks: [
-        { time: '9:00 – 9:30', title: 'صحى وفطار وتجهيز', tag: 'habit' },
-        { time: '9:30 – 1:00', title: 'مشاوير الصبح', tag: 'habit' },
-        { time: '1:00 – 2:30', title: 'صلاة وغدا وراحة', tag: 'habit' },
-        { time: '2:30 – 5:00', title: 'باقي المشاوير', tag: 'habit' },
-        { time: '5:00 – 6:00', title: 'رجوع وراحة', tag: 'habit' },
-        { time: '6:00 – 7:00', title: 'ترتيب الحاجات اللي اتجابت', tag: 'habit' },
-        { time: '7:30 – 8:30', title: 'عشا', tag: 'habit' },
-        { time: '8:30 – 9:30', title: 'تلخيص اليوم وتجهيز بكرة', tag: 'habit' },
-      ],
-    },
-    {
-      id: 'study',
-      icon: 'laptop',
-      name: 'يوم مذاكرة تقيلة',
-      hint: '٤ لـ ٦ ساعات مذاكرة',
-      blocks: [
-        { time: '9:00 – 9:30', title: 'صحى وفطار', tag: 'habit' },
-        { time: '9:30 – 12:00', title: 'مذاكرة — بلوك أول', tag: 'study' },
-        { time: '12:00 – 12:30', title: 'بريك مشي وميه', tag: 'habit' },
-        { time: '12:30 – 2:00', title: 'مذاكرة — بلوك تاني', tag: 'study' },
-        { time: '2:00 – 3:00', title: 'صلاة وغدا', tag: 'habit' },
-        { time: '3:00 – 4:30', title: 'حل أسئلة وتطبيق', tag: 'study' },
-        { time: '4:30 – 5:30', title: 'راحة', tag: 'habit' },
-        { time: '5:30 – 6:30', title: 'تلخيص اللي اتذاكر', tag: 'study' },
-        { time: '7:00 – 8:00', title: 'عشا', tag: 'habit' },
-        { time: '8:00 – 9:00', title: 'مراجعة سريعة وتجهيز بكرة', tag: 'study' },
-      ],
-    },
-    {
-      id: 'exam',
-      icon: 'clipboard',
-      name: 'أسبوع الامتحانات',
-      hint: 'الكلية 5 لـ 6 ساعات',
-      blocks: [
-        { time: '9:00 – 9:30', title: 'صحى وفطار', tag: 'habit' },
-        { time: '9:30 – 12:30', title: 'مذاكرة كلية — بلوك أول', tag: 'study' },
-        { time: '1:30 – 3:30', title: 'مذاكرة كلية — بلوك تاني', tag: 'study' },
-        { time: '3:30 – 4:00', title: 'فريلانس سريع', tag: 'work' },
-        { time: '4:00 – 5:00', title: 'كورس — واجب ومراجعة', tag: 'study' },
-        { time: '5:00 – 6:00', title: 'مذاكرة كلية — بلوك تالت', tag: 'study' },
-        { time: '6:00 – 6:20', title: 'إنجليزي وقراءة', tag: 'habit' },
-        { time: '8:00 – 8:45', title: 'حفظ وجه واحد', tag: 'habit' },
-        { time: '8:45 – 9:15', title: 'مراجعة الحفظ', tag: 'habit' },
-        { time: '9:15 – 9:45', title: 'نشر من الجاهز', tag: 'work' },
-      ],
-    },
-  ];
 
   const THEME_KEY = 'qawem:theme';
   const UI_KEY = 'qawem:ui:v1';
@@ -300,42 +207,6 @@
 
   /* ====================== محرّك الاقتراحات الذكية ====================== */
 
-  const ROUTINES = [
-    {
-      id: 'focus',
-      name: 'روتين التركيز العميق',
-      hint: 'بلوكين مذاكرة + بريك قصير',
-      icon: 'cap',
-      blocks: [
-        { time: '9:30 – 11:00', title: 'تركيز عميق — بلوك أول', tag: 'study' },
-        { time: '11:00 – 11:20', title: 'بريك قصير', tag: 'habit' },
-        { time: '11:20 – 12:45', title: 'تركيز عميق — بلوك تاني', tag: 'study' },
-      ],
-    },
-    {
-      id: 'study',
-      name: 'روتين المذاكرة',
-      hint: 'ثلاث بلوكات 45 دقيقة',
-      icon: 'bookmark',
-      blocks: [
-        { time: '1:45 – 2:30', title: 'مذاكرة — بلوك أول', tag: 'study' },
-        { time: '2:30 – 2:45', title: 'بريك', tag: 'habit' },
-        { time: '2:45 – 3:30', title: 'مذاكرة — بلوك تاني', tag: 'study' },
-        { time: '3:30 – 4:15', title: 'مراجعة سريعة', tag: 'study' },
-      ],
-    },
-    {
-      id: 'night',
-      name: 'روتين قبل النوم',
-      hint: 'مراجعة + قراءة + تجهيز بكرة',
-      icon: 'moon',
-      blocks: [
-        { time: '9:00 – 9:20', title: 'مراجعة الحفظ', tag: 'habit' },
-        { time: '9:20 – 9:40', title: 'قراءة 10 دقايق', tag: 'habit' },
-        { time: '9:40 – 10:00', title: 'تجهيز بكرة', tag: 'habit' },
-      ],
-    },
-  ];
 
   const SMART = {
     morning: [
@@ -1080,22 +951,6 @@
 
   /* ====================== رسم: الروتين + الاقتراحات ====================== */
 
-  function renderRoutines() {
-    const wrap = $('#routineList');
-    if (!wrap || wrap.childElementCount) return;
-    ROUTINES.forEach((routine) => {
-      const btn = el('button', 'routine-btn');
-      btn.type = 'button';
-      btn.dataset.routine = routine.id;
-      const ico = el('span', 'r-icon');
-      ico.innerHTML = icon(routine.icon);
-      const text = el('span', 'r-text');
-      text.append(el('strong', null, routine.name), el('small', null, routine.hint));
-      const count = el('span', 'r-count', `${routine.blocks.length} مهام`);
-      btn.append(ico, text, count);
-      wrap.append(btn);
-    });
-  }
 
   function suggestionGroup(title, hint, items, extraClass) {
     const group = el('div', `sug-group ${extraClass || ''}`.trim());
@@ -1359,21 +1214,6 @@
     focus.taskId = null;
   }
 
-  function renderTemplates() {
-    const wrap = $('#templateList');
-    if (wrap.childElementCount) return;
-    TEMPLATES.forEach((tpl) => {
-      const btn = el('button', 'template-btn');
-      btn.type = 'button';
-      btn.dataset.template = tpl.id;
-      const iconEl = el('span', 't-icon');
-      iconEl.innerHTML = icon(tpl.icon);
-      const text = el('span', 't-text');
-      text.append(el('strong', null, tpl.name), el('small', null, tpl.hint));
-      btn.append(iconEl, text);
-      wrap.append(btn);
-    });
-  }
 
   function renderAll() {
     renderWeekLabel();
@@ -1381,9 +1221,7 @@
     renderTabs();
     renderTargetSelect();
     renderGrid();
-    renderRoutines();
     renderSuggestions();
-    renderTemplates();
     renderReview();
   }
 
@@ -1752,24 +1590,6 @@
       );
     });
 
-    $('#templateList').addEventListener('click', (event) => {
-      const btn = event.target.closest('.template-btn');
-      if (!btn) return;
-      const tpl = TEMPLATES.find((t) => t.id === btn.dataset.template);
-      if (!tpl) return;
-      app.undo = snapshot();
-      let added = 0;
-      tpl.blocks.forEach((block) => {
-        if (addTask(app.selected, block.title, { time: block.time, tag: block.tag })) added += 1;
-      });
-      afterMutation();
-      showToast(
-        added
-          ? `اتحمّل «${tpl.name}» على ${DAY_NAMES[dayIndex(app.selected)]}`
-          : `«${tpl.name}» موجود بالفعل على اليوم ده`,
-        Boolean(added)
-      );
-    });
 
     $('#toastUndo').addEventListener('click', () => {
       if (!app.undo) return;
@@ -2026,40 +1846,7 @@
       afterMutation();
     });
 
-    const routines = $('#routineList');
-    if (routines) {
-      routines.addEventListener('click', (event) => {
-        const btn = event.target.closest('[data-routine]');
-        if (!btn) return;
-        const routine = ROUTINES.find((r) => r.id === btn.dataset.routine);
-        if (!routine) return;
-        app.undo = snapshot();
-        let added = 0;
-        routine.blocks.forEach((block) => {
-          if (addTask(app.selected, block.title, { time: block.time, tag: block.tag })) added += 1;
-        });
-        afterMutation();
-        showToast(
-          added
-            ? `اتحمّل «${routine.name}» على ${DAY_NAMES[dayIndex(app.selected)]}`
-            : `«${routine.name}» موجود بالفعل`,
-          Boolean(added)
-        );
-      });
-    }
 
-    const toolsTabs = document.querySelectorAll('.tools-tab');
-    toolsTabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        toolsTabs.forEach((t) => {
-          const active = t === tab;
-          t.classList.toggle('is-active', active);
-          t.setAttribute('aria-selected', active ? 'true' : 'false');
-          const panel = document.getElementById(t.getAttribute('aria-controls'));
-          if (panel) panel.hidden = !active;
-        });
-      });
-    });
 
     const ctaAdd = $('#ctaAdd');
     if (ctaAdd) {

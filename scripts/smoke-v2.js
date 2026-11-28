@@ -19,7 +19,7 @@ const { ensureUser, seedPlan, buildState } = require('./demo-data');
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const out = {};
-  out.routines = await p.$$eval('.routine-btn', (n) => n.length);
+  out.sugChips = await p.$$eval('#suggestionList .chip', (n) => n.length);
   out.quickChips = await p.$$eval('.quick-chip', (n) => n.length);
   out.smartGroup = await p.$$eval('.sug-group.is-smart .chip', (n) => n.length);
 
@@ -28,11 +28,9 @@ const { ensureUser, seedPlan, buildState } = require('./demo-data');
   await wait(350);
   out.afterChip = await p.$eval('.day-card.is-active .day-count', (n) => n.textContent);
 
-  await p.click('#tabRoutines');
-  await wait(150);
-  await p.click('.routine-btn');
+  await p.click('#suggestionList .chip');
   await wait(350);
-  out.afterRoutine = await p.$eval('.day-card.is-active .day-count', (n) => n.textContent);
+  out.afterChip2 = await p.$eval('.day-card.is-active .day-count', (n) => n.textContent);
 
   await p.click('.day-card.is-active .task [data-action="subs"]');
   await wait(300);
