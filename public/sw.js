@@ -2,11 +2,11 @@
 
 /* قاوم — service worker: يخلي التطبيق يفتح من غير نت */
 
-const VERSION = 'qawem-v5';
+const VERSION = 'qawem-v6';
 const SHELL = [
   '/',
-  '/styles.css?v=5',
-  '/app.js?v=5',
+  '/styles.css?v=6',
+  '/app.js?v=6',
   '/manifest.webmanifest',
   '/fonts/cairo.css',
   '/fonts/cairo-arabic-400.woff2',
@@ -43,6 +43,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return; // الشبكة بس
+  if (url.pathname.startsWith('/sounds/')) return; // الصوت شبكة مباشرة (فايرفوكس بيرفض الميديا من الـ SW)
 
   if (request.mode === 'navigate') {
     event.respondWith(
