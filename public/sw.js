@@ -2,20 +2,20 @@
 
 /* قاوم — service worker: يخلي التطبيق يفتح من غير نت */
 
-const VERSION = 'qawem-v7';
+const VERSION = 'qawem-v8';
 const SHELL = [
   '/',
-  '/styles.css?v=7',
-  '/app.js?v=7',
-  '/manifest.webmanifest',
+  '/styles.css?v=8',
+  '/app.js?v=8',
+  '/manifest.webmanifest?v=8',
   '/fonts/cairo.css',
   '/fonts/cairo-arabic-400.woff2',
   '/fonts/cairo-arabic-600.woff2',
   '/fonts/cairo-arabic-700.woff2',
   '/fonts/cairo-arabic-800.woff2',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/brand-mark.png',
+  '/icons/logo-192.png',
+  '/icons/logo-512.png',
+  '/icons/logo-mark.png',
 ];
 
 self.addEventListener('install', (event) => {

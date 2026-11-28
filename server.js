@@ -383,7 +383,7 @@ function serveStatic(req, res, pathname) {
     }
     const ext = path.extname(filePath).toLowerCase();
     const type = MIME[ext] || 'application/octet-stream';
-    const noStore = pathname === '/' || rel === '/index.html' || rel === '/sw.js';
+    const noStore = pathname === '/' || rel === '/index.html' || rel === '/sw.js' || rel === '/manifest.webmanifest';
     res.writeHead(200, {
       'Content-Type': type,
       'Content-Length': stat.size,
