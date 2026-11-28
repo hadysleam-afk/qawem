@@ -1,0 +1,261 @@
+'use strict';
+
+/**
+ * اختبار شامل: الأمان، الحسابات، الحفظ، الواجهة، الوضع الليلي، وPWA.
+ * الاستخدام: node scripts/test.js [BASE_URL]
+ */
+
+const puppeteer = require('puppeteer-core');
+
+const BASE = process.argv[2] || process.env.BASE || 'http://localhost:4173';
+const IP = `10.0.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+const EMAIL = `test-${Date.now()}@qawem.test`;
+const PASSWORD = 'strong-pass-123';
+
+const results = {};
+const failures = [];
+function check(name, ok, detail) {
+  results[name] = ok ? 'PASS' : `FAIL${detail ? ` — ${detail}` : ''}`;
+  if (!ok) failures.push(name);
+}
+
+const req = (path, options = {}) =>
+  fetch(BASE + path, {
+    ...options,
+    headers: {
+      'X-Forwarded-For': IP,
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {}),
+    },
+  });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  /* ------------------------- 1) رؤوس الأمان ------------------------- */
+  const home = await req('/');
+  const csp = home.headers.get('content-security-policy') || '';
+  check('security.csp', /default-src 'self'/.test(csp) && /frame-ancestors 'none'/.test(csp), csp.slice(0, 60));
+  check('security.nosniff', home.headers.get('x-content-type-options') === 'nosniff');
+  check('security.frame', home.headers.get('x-frame-options') === 'DENY');
+  check('security.referrer', home.headers.get('referrer-policy') === 'no-referrer');
+  check('security.permissions', Boolean(home.headers.get('permissions-policy')));
+
+  /* --------------------------- 2) PWA أصول --------------------------- */
+  const manifestRes = await req('/manifest.webmanifest');
+  const manifest = await manifestRes.json().catch(() => null);
+  check('pwa.manifest', manifestRes.ok && manifest && manifest.name && manifest.icons.length >= 3);
+  check('pwa.display', manifest && manifest.display === 'standalone');
+  const sw = await req('/sw.js');
+  check('pwa.serviceworker', sw.ok && /addEventListener\('fetch'/.test(await sw.text()));
+  const icon = await req('/icons/icon-192.png');
+  check('pwa.icons', icon.ok && icon.headers.get('content-type') === 'image/png');
+
+  /* -------------------------- 3) الحسابات -------------------------- */
+  const signup = await req('/api/auth/signup', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'تست', email: EMAIL, password: PASSWORD }),
+  });
+  const signupBody = await signup.json();
+  check('auth.signup', signup.status === 201 && signupBody.user && signupBody.user.email === EMAIL, String(signup.status));
+  const cookieHeader = (signup.headers.getSetCookie() || []).find((c) => c.startsWith('qawem_sid='));
+  check('auth.cookie', Boolean(cookieHeader) && /HttpOnly/i.test(cookieHeader) && /SameSite=Lax/i.test(cookieHeader));
+  const cookie = cookieHeader ? cookieHeader.split(';')[0] : '';
+
+  const dup = await req('/api/auth/signup', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'تست', email: EMAIL, password: PASSWORD }),
+  });
+  check('auth.duplicate', dup.status === 409);
+
+  const weak = await req('/api/auth/signup', {
+    method: 'POST',
+    body: JSON.stringify({ email: `weak-${Date.now()}@qawem.test`, password: '123' }),
+  });
+  check('auth.weak_password', weak.status === 400);
+
+  const badEmail = await req('/api/auth/signup', {
+    method: 'POST',
+    body: JSON.stringify({ email: 'not-an-email', password: PASSWORD }),
+  });
+  check('auth.invalid_email', badEmail.status === 400);
+
+  const me = await req('/api/auth/me', { headers: { Cookie: cookie } });
+  check('auth.me', me.status === 200 && (await me.json()).user.email === EMAIL);
+
+  const anonMe = await req('/api/auth/me');
+  check('auth.anonymous_me', anonMe.status === 200 && (await anonMe.json()).user === null);
+
+  const anonState = await req('/api/state');
+  check('auth.state_blocked', anonState.status === 401);
+
+  const wrong = await req('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email: EMAIL, password: 'wrong-password' }),
+  });
+  check('auth.wrong_password', wrong.status === 401);
+
+  const login = await req('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+  });
+  check('auth.login', login.status === 200);
+
+  /* --------------------------- 4) CSRF --------------------------- */
+  const csrf = await req('/api/state', {
+    method: 'PUT',
+    headers: { Cookie: cookie, Origin: 'https://evil.example' },
+    body: JSON.stringify({ state: { version: 1, weeks: {} } }),
+  });
+  check('security.csrf_blocked', csrf.status === 403, String(csrf.status));
+
+  const badType = await req('/api/state', {
+    method: 'PUT',
+    headers: { Cookie: cookie, 'Content-Type': 'text/plain' },
+    body: 'x',
+  });
+  check('security.content_type', badType.status === 415, String(badType.status));
+
+  /* ------------------------ 5) حفظ الخطة ------------------------ */
+  const state = {
+    version: 1,
+    weeks: {
+      '2026-11-28': {
+        days: { '2026-11-28': [{ id: 'a1', title: 'مهمة اختبار', time: '', tag: 'habit', done: false }] },
+        notes: 'ملاحظة',
+      },
+    },
+  };
+  const put = await req('/api/state', {
+    method: 'PUT',
+    headers: { Cookie: cookie },
+    body: JSON.stringify({ state }),
+  });
+  check('state.save', put.ok);
+  const got = await req('/api/state', { headers: { Cookie: cookie } });
+  const gotBody = await got.json();
+  check(
+    'state.load',
+    gotBody.state && gotBody.state.weeks['2026-11-28'].days['2026-11-28'][0].title === 'مهمة اختبار'
+  );
+
+  /* ----------------------- 6) حد المحاولات ----------------------- */
+  let limited = false;
+  for (let i = 0; i < 10; i += 1) {
+    const r = await req('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'limit-target@qawem.test', password: 'nope-nope-nope' }),
+    });
+    if (r.status === 429) {
+      limited = true;
+      break;
+    }
+  }
+  check('security.rate_limit', limited);
+
+  /* -------------------------- 7) الواجهة -------------------------- */
+  const browser = await puppeteer.launch({
+    executablePath: '/usr/bin/google-chrome',
+    headless: 'new',
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=ar'],
+  });
+  const page = await browser.newPage();
+  await page.setExtraHTTPHeaders({ 'X-Forwarded-For': IP });
+  await page.setViewport({ width: 1440, height: 900 });
+  const consoleErrors = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') consoleErrors.push(m.text());
+  });
+  page.on('pageerror', (e) => consoleErrors.push(String(e)));
+
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('body[data-ready="true"]');
+  check('ui.auth_screen', await page.$eval('#authView', (n) => !n.hidden));
+
+  // تسجيل حساب من الواجهة
+  const uiEmail = `ui-${Date.now()}@qawem.test`;
+  await page.click('#tabSignup');
+  await page.type('#authName', 'هادي');
+  await page.type('#authEmail', uiEmail);
+  await page.type('#authPassword', PASSWORD);
+  await page.click('#authSubmit');
+  await page.waitForFunction(() => !document.querySelector('#appView').hidden, { timeout: 15000 });
+  check('ui.signup_flow', await page.$eval('#appView', (n) => !n.hidden));
+  check('ui.user_chip', (await page.$eval('#userName', (n) => n.textContent)).trim() === 'هادي');
+
+  // إضافة مهمة + XSS
+  const xssPayload = '<img src=x onerror="window.__xss=1">';
+  const activeDay = await page.$eval('.day-card.is-active', (n) => n.dataset.day);
+  await page.type(`.day-card[data-day="${activeDay}"] .add-form input`, xssPayload);
+  await page.keyboard.press('Enter');
+  await sleep(500);
+  const xssRendered = await page.evaluate(() => ({
+    flag: window.__xss === 1,
+    imgs: document.querySelectorAll('.task-title img').length,
+    text: [...document.querySelectorAll('.task-title')].some((n) => n.textContent.includes('onerror')),
+  }));
+  check('security.xss_safe', !xssRendered.flag && xssRendered.imgs === 0 && xssRendered.text);
+
+  // الحفظ بعد الريفريش
+  const countBefore = await page.$$eval('.task', (n) => n.length);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('body[data-ready="true"]');
+  await sleep(600);
+  const countAfter = await page.$$eval('.task', (n) => n.length);
+  check('ui.persist_after_reload', countBefore > 0 && countAfter === countBefore, `${countBefore} -> ${countAfter}`);
+
+  // الوضع الليلي
+  await page.click('#themeBtn');
+  await sleep(250);
+  const dark = await page.evaluate(() => document.documentElement.dataset.theme);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('body[data-ready="true"]');
+  const darkAfter = await page.evaluate(() => document.documentElement.dataset.theme);
+  check('ui.dark_mode', dark === 'dark' && darkAfter === 'dark');
+  await page.click('#themeBtn');
+
+  // PWA: تسجيل الـ service worker
+  const swReady = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return false;
+    const reg = await navigator.serviceWorker.ready;
+    return Boolean(reg && reg.active);
+  });
+  check('pwa.registered', swReady);
+
+  // أوفلاين
+  await page.setOfflineMode(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await sleep(1200);
+  const offline = await page.evaluate(() => ({
+    app: !document.querySelector('#appView').hidden,
+    tasks: document.querySelectorAll('.task').length,
+  }));
+  check('pwa.offline_open', offline.app && offline.tasks > 0, JSON.stringify(offline));
+  await page.setOfflineMode(false);
+
+  // خروج
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('body[data-ready="true"]');
+  await sleep(400);
+  await page.click('#userChip');
+  await page.waitForSelector('#userPop:not([hidden])', { timeout: 5000 });
+  await page.click('#logoutBtn');
+  await sleep(600);
+  check('ui.logout', await page.$eval('#authView', (n) => !n.hidden));
+
+  const realErrors = consoleErrors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e));
+  check('ui.no_console_errors', realErrors.length === 0, realErrors.slice(0, 2).join(' | '));
+
+  await browser.close();
+
+  const failed = Object.entries(results).filter(([, v]) => v !== 'PASS');
+  console.log(JSON.stringify(results, null, 2));
+  console.log(`\n${Object.keys(results).length - failed.length}/${Object.keys(results).length} passed`);
+  if (failed.length) {
+    console.log('FAILURES:', failed.map(([k, v]) => `${k}: ${v}`).join('\n'));
+    process.exit(1);
+  }
+})().catch((err) => {
+  console.error('FAILED', err);
+  process.exit(1);
+});

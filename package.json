@@ -1,0 +1,25 @@
+{
+  "name": "qawem",
+  "version": "1.0.0",
+  "private": true,
+  "description": "قاوم — مخطط أسبوعي عربي: واجهة + سيرفر Node بحسابات وجلسات وحفظ على السيرفر",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "seed": "node scripts/seed-demo.js",
+    "shots": "node scripts/screenshots.js",
+    "test": "node scripts/test.js",
+    "launch-checks": "node scripts/launch-checks.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "pg-mem": "^3.0.14",
+    "puppeteer-core": "^23.11.1"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>قاوم — مخطط الأسبوع</title>
+    <meta
+      name="description"
+      content="قاوم: مخطط أسبوعي عربي بسيط وسريع. أيام، خانة صح لكل مهمة، اقتراحات جاهزة (مياه، صلاة، قراءة، إنجليزي)، وقوالب لجدولك. شغّال على الموبايل والكمبيوتر، ويتثبّت على الشاشة الرئيسية."
+    />
+    <meta name="theme-color" content="#0E7A5F" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="قاوم" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="stylesheet" href="/fonts/cairo.css" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">روح للمحتوى</a>
+
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="brand" href="/" aria-label="قاوم">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>قاوم</strong>
+            <small>مخطط أسبوعك</small>
+          </span>
+        </a>
+
+        <nav class="topnav" id="topnav" aria-label="أقسام الصفحة" hidden>
+          <a href="#planner">المخطط</a>
+          <a href="#suggestions">اقتراحات المهام</a>
+          <a href="#templates">قوالب جاهزة</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <button class="icon-btn" id="themeBtn" type="button" aria-label="الوضع الليلي" title="الوضع الليلي">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8" />
+              <path d="M12 2.8v2.2M12 19v2.2M4.2 12H2M22 12h-2.2M6.3 6.3 4.8 4.8M19.2 19.2l-1.5-1.5M17.7 6.3l1.5-1.5M4.8 19.2l1.5-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 13.2A8.6 8.6 0 1 1 10.8 3a6.6 6.6 0 0 0 10.2 10.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <button class="btn btn-ghost btn-sm install-btn" id="installBtn" type="button" aria-label="ثبّت التطبيق" hidden>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v10m0 0l-3.5-3.5M12 14l3.5-3.5M5 17.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="btn-label">ثبّت التطبيق</span>
+          </button>
+
+          <div class="app-only topbar-app" id="appActions" hidden>
+            <button class="btn btn-ghost btn-sm" id="shareBtn" type="button" aria-label="شارك">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.6 13.5l6.8 3.9M15.4 6.6L8.6 10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18.5" r="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span class="btn-label">شارك</span>
+            </button>
+            <button class="btn btn-primary btn-sm" id="todayBtn" type="button" aria-label="الأسبوع الحالي">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 3.5v4M16 3.5v4M3.5 10.5h17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span class="btn-label">الأسبوع الحالي</span>
+            </button>
+            <div class="user-menu">
+              <button class="user-chip" id="userChip" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="userPop" aria-label="حسابك">
+                <span class="avatar" id="userAvatar" aria-hidden="true">ق</span>
+                <span class="user-name" id="userName">—</span>
+                <svg class="chev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 9.5 12 15l5.5-5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="user-pop" id="userPop" hidden>
+                <div class="user-pop-head">
+                  <span class="avatar avatar-lg" id="popAvatar" aria-hidden="true">ق</span>
+                  <div class="user-pop-id">
+                    <strong id="popName">—</strong>
+                    <span id="popEmail" dir="ltr">—</span>
+                  </div>
+                </div>
+                <button class="user-pop-item" id="logoutBtn" type="button">خروج من الحساب</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ======================= شاشة الدخول ======================= -->
+    <section class="auth" id="authView">
+      <div class="wrap auth-grid">
+        <div class="auth-pitch">
+          <span class="eyebrow">مخطط أسبوعي عربي</span>
+          <h1>قاوم الفوضى.<br />أسبوعك في شاشة واحدة.</h1>
+          <p>
+            اكتب مهام كل يوم، علّم على اللي خلص، وابدأ من اقتراحات جاهزة زي المياه والصلاة
+            والقراءة. خطة بتتحفظ، وشغالة على الموبايل والكمبيوتر.
+          </p>
+          <ul class="auth-points">
+            <li>حسابك بيحفظ خطتك على السيرفر</li>
+            <li>يتثبّت على شاشة الموبايل زي أي تطبيق</li>
+            <li>وضع ليلي ونهاري</li>
+          </ul>
+        </div>
+
+        <div class="auth-card">
+          <div class="auth-tabs" role="tablist" aria-label="دخول أو حساب جديد">
+            <button type="button" class="auth-tab is-active" id="tabLogin" role="tab" aria-selected="true" aria-controls="authForm" data-mode="login">دخول</button>
+            <button type="button" class="auth-tab" id="tabSignup" role="tab" aria-selected="false" aria-controls="authForm" data-mode="signup">حساب جديد</button>
+          </div>
+
+          <form id="authForm" novalidate>
+            <div class="field" id="nameField" hidden>
+              <label for="authName">الاسم</label>
+              <input id="authName" name="name" type="text" autocomplete="name" maxlength="60" placeholder="اسمك" />
+            </div>
+
+            <div class="field">
+              <label for="authEmail">الإيميل</label>
+              <input id="authEmail" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" dir="ltr" />
+            </div>
+
+            <div class="field">
+              <label for="authPassword">الباسورد</label>
+              <div class="password-wrap">
+                <input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="200" placeholder="••••••••" dir="ltr" />
+                <button type="button" class="reveal" id="revealBtn" aria-label="إظهار الباسورد">إظهار</button>
+              </div>
+              <p class="field-hint" id="passwordHint" hidden>8 حروف على الأقل.</p>
+            </div>
+
+            <p class="auth-error" id="authError" role="alert" hidden></p>
+
+            <button class="btn btn-primary btn-block" id="authSubmit" type="submit">دخول</button>
+            <p class="auth-foot" id="authFoot">
+              مش عندك حساب؟
+              <button type="button" class="link-btn" id="switchMode">اعمل حساب جديد</button>
+            </p>
+          </form>
+
+          <p class="auth-legal">
+            <strong>خصوصيتك:</strong> خطتك بتتحفظ على حسابك إنت بس، ومحدش تاني بيشوفها.
+            باسوردك بنحفظه بشكل مشفّر — يعني حتى إحنا مش بنقدر نقراه. وفي أي وقت تقدر
+            تخرج من حسابك من زرار «خروج».
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= التطبيق ======================= -->
+    <div id="appView" hidden>
+      <main id="main">
+        <section class="hero">
+          <div class="wrap hero-inner">
+            <div class="hero-copy">
+              <span class="eyebrow">أسبوعك من السبت للجمعة</span>
+              <h1>أسبوعك كله في شاشة واحدة</h1>
+              <p>
+                اكتب مهام كل يوم، علّم على اللي خلص، وابدأ من اقتراحات جاهزة زي المياه والصلاة
+                والقراءة. من غير تعقيد، ومن غير ما تنسى حاجة.
+              </p>
+              <div class="hero-cta">
+                <a class="btn btn-light" href="#planner">ابدأ أسبوعك</a>
+                <a class="btn btn-outline-light" href="#templates">شوف القوالب</a>
+              </div>
+              <ul class="hero-points">
+                <li>يشتغل على الموبايل والكمبيوتر</li>
+                <li>بيتحفظ تلقائي على حسابك</li>
+                <li>يتثبّت زي التطبيقات</li>
+              </ul>
+            </div>
+
+            <div class="hero-panel" aria-live="polite">
+              <div class="ring-wrap">
+                <svg class="ring" viewBox="0 0 120 120" role="img" aria-label="نسبة إنجاز الأسبوع">
+                  <circle class="ring-track" cx="60" cy="60" r="52" />
+                  <circle class="ring-value" id="ringValue" cx="60" cy="60" r="52" />
+                </svg>
+                <div class="ring-text">
+                  <strong id="ringPercent">0%</strong>
+                  <span>خلصت</span>
+                </div>
+              </div>
+              <div class="hero-stats">
+                <div class="stat">
+                  <strong id="statDone">0</strong>
+                  <span>مهمة خلصت</span>
+                </div>
+                <div class="stat">
+                  <strong id="statLeft">0</strong>
+                  <span>فاضلة</span>
+                </div>
+                <div class="stat">
+                  <strong id="statToday">0</strong>
+                  <span>النهارده</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="wrap layout">
+          <aside class="rail">
+            <section class="card" id="routines">
+              <header class="card-head">
+                <h2>روتين جاهز</h2>
+                <p>مجموعة مهام متتابعة بأوقاتها، بتتحمّل بضغطة على اليوم المختار.</p>
+              </header>
+              <div id="routineList" class="routine-list"></div>
+            </section>
+
+            <section class="card" id="suggestions">
+              <header class="card-head">
+                <h2>اقتراحات المهام</h2>
+                <p>دوس على أي اقتراح وهو بيتضاف على اليوم اللي مختاره.</p>
+              </header>
+
+              <div class="target-row">
+                <label for="targetDay">هتتضاف على</label>
+                <select id="targetDay" class="select"></select>
+                <label class="switch">
+                  <input type="checkbox" id="allDays" />
+                  <span>كل الأيام</span>
+                </label>
+              </div>
+
+              <div id="suggestionList" class="suggestion-list"></div>
+            </section>
+
+            <section class="card" id="templates">
+              <header class="card-head">
+                <h2>قوالب جاهزة</h2>
+                <p>جداول كاملة بضغطة واحدة على اليوم المختار.</p>
+              </header>
+              <div id="templateList" class="template-list"></div>
+            </section>
+
+            <section class="card card-tip">
+              <h2>نصيحة سريعة</h2>
+              <p>
+                ابدأ بيوم واحد بس. لو اليوم مشي، انسخه على باقي الأيام من زرار
+                <strong>«انسخ اليوم»</strong> اللي جوّه كل يوم.
+              </p>
+            </section>
+          </aside>
+
+          <section class="planner" id="planner">
+            <div class="weekbar">
+              <div class="weekbar-nav">
+                <button class="icon-btn" id="prevWeek" type="button" aria-label="الأسبوع اللي فات">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+                <button class="icon-btn" id="nextWeek" type="button" aria-label="الأسبوع الجاي">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M9.5 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+              </div>
+              <div class="weekbar-title">
+                <h2 id="weekLabel">—</h2>
+                <span id="weekSub" class="muted">—</span>
+              </div>
+              <div class="weekbar-progress">
+                <span id="weekProgressText">0 من 0</span>
+                <div class="bar"><span id="weekProgressBar" style="width: 0%"></span></div>
+              </div>
+            </div>
+
+            <div class="day-tabs" id="dayTabs" role="tablist" aria-label="أيام الأسبوع"></div>
+
+            <div class="week-grid" id="weekGrid"></div>
+
+            <section class="card review-card" id="review">
+              <header class="card-head review-head">
+                <div>
+                  <h2>مراجعة الأسبوع</h2>
+                  <p>أرقامك الحقيقية: أكتر يوم إنتاجية، والتصنيفات اللي خدت وقتك، ومقارنة بالأسبوع اللي فات.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="reviewToggle" type="button" aria-expanded="false" aria-controls="reviewBody">اعرض المراجعة</button>
+              </header>
+              <div id="reviewBody" class="review-body" hidden></div>
+            </section>
+          </section>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <div class="wrap footer-inner">
+          <span>قاوم — مخطط بسيط لأسبوع منظم.</span>
+          <span class="muted">خطتك متحفظة على حسابك.</span>
+        </div>
+      </footer>
+    </div>
+
+    <div class="focus" id="focus" role="dialog" aria-modal="true" aria-labelledby="focusTitle" hidden>
+      <div class="focus-inner">
+        <p class="focus-eyebrow" id="focusDay">تركيز</p>
+        <h2 class="focus-title" id="focusTitle">—</h2>
+        <div class="focus-timer" id="focusTimer" dir="ltr" aria-live="off">25:00</div>
+        <div class="focus-modes" role="group" aria-label="مدة الجلسة">
+          <button type="button" class="focus-mode is-active" data-min="25">25 دقيقة</button>
+          <button type="button" class="focus-mode" data-min="15">15 دقيقة</button>
+          <button type="button" class="focus-mode" data-min="45">45 دقيقة</button>
+          <button type="button" class="focus-mode" data-min="5">بريك 5</button>
+        </div>
+        <div class="focus-actions">
+          <button type="button" class="btn btn-primary" id="focusStart">ابدأ</button>
+          <button type="button" class="btn btn-ghost" id="focusDone">المهمة خلصت</button>
+        </div>
+        <label class="focus-sound">
+          <input type="checkbox" id="focusSound" />
+          <span>صوت هادي في الخلفية</span>
+        </label>
+        <p class="focus-meta" id="focusMeta">جلسات النهارده: 0</p>
+        <button type="button" class="focus-close" id="focusClose" aria-label="اقفل شاشة التركيز">×</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <span id="toastText"></span>
+      <button type="button" id="toastUndo">تراجع</button>
+    </div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
