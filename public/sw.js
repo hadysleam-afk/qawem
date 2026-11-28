@@ -2,11 +2,11 @@
 
 /* قاوم — service worker: يخلي التطبيق يفتح من غير نت */
 
-const VERSION = 'qawem-v6';
+const VERSION = 'qawem-v7';
 const SHELL = [
   '/',
-  '/styles.css?v=6',
-  '/app.js?v=6',
+  '/styles.css?v=7',
+  '/app.js?v=7',
   '/manifest.webmanifest',
   '/fonts/cairo.css',
   '/fonts/cairo-arabic-400.woff2',
@@ -15,6 +15,7 @@ const SHELL = [
   '/fonts/cairo-arabic-800.woff2',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/icons/brand-mark.png',
 ];
 
 self.addEventListener('install', (event) => {
