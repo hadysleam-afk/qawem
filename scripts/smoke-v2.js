@@ -28,6 +28,8 @@ const { ensureUser, seedPlan, buildState } = require('./demo-data');
   await wait(350);
   out.afterChip = await p.$eval('.day-card.is-active .day-count', (n) => n.textContent);
 
+  await p.click('#tabRoutines');
+  await wait(150);
   await p.click('.routine-btn');
   await wait(350);
   out.afterRoutine = await p.$eval('.day-card.is-active .day-count', (n) => n.textContent);

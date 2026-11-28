@@ -2804,3 +2804,173 @@ body.is-focusing {
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================
+   v3 — تبسيط الواجهة: شريط الحالة + كارت الأدوات + التوقيع
+   ============================================================ */
+
+.strip {
+  background: linear-gradient(135deg, var(--hero-1) 0%, var(--hero-2) 45%, var(--hero-3) 100%);
+  color: #fff;
+}
+
+.strip-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+
+.strip-text {
+  min-width: 0;
+}
+
+.strip-text h1 {
+  font-size: 21px;
+  font-weight: 800;
+  margin: 0 0 4px;
+  letter-spacing: -0.2px;
+}
+
+.strip-text p {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.strip-text p strong {
+  color: #fff;
+}
+
+.strip-side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+}
+
+.ring-wrap.sm {
+  width: 64px;
+  height: 64px;
+  position: relative;
+  flex: none;
+}
+
+.ring-wrap.sm .ring-text strong {
+  font-size: 16px;
+}
+
+.ring-wrap.sm .ring-text span {
+  font-size: 10px;
+}
+
+@media (max-width: 719px) {
+  .strip-inner {
+    padding-top: 14px;
+    padding-bottom: 14px;
+    gap: 10px;
+  }
+
+  .strip-text h1 {
+    font-size: 18px;
+  }
+
+  .strip-text p {
+    font-size: 12.5px;
+  }
+
+  .strip-text p #stripCheer {
+    display: none;
+  }
+
+  .ring-wrap.sm {
+    width: 52px;
+    height: 52px;
+  }
+
+  .strip-side {
+    gap: 10px;
+  }
+}
+
+/* ---- كارت الأدوات بتبويبات ---- */
+.tools-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-soft);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 12px;
+}
+
+.tools-tab {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  padding: 8px 6px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tools-tab:hover {
+  color: var(--ink-soft);
+}
+
+.tools-tab.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(20, 30, 25, 0.12);
+}
+
+.tools-panel[hidden] {
+  display: none;
+}
+
+.tools-panel .target-row {
+  margin-top: 0;
+}
+
+.tools-hint {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* ---- توقيع صانع التطبيق ---- */
+.credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 2.2px;
+  color: var(--muted);
+  font-variant: small-caps;
+}
+
+.credit-mark {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--accent, #0e7a5f);
+  transform: rotate(45deg);
+  flex: none;
+  opacity: 0.85;
+}
+
+.footer-inner {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.credit-auth {
+  margin: 14px 0 0;
+  text-align: center;
+}

@@ -36,11 +36,7 @@
           </span>
         </a>
 
-        <nav class="topnav" id="topnav" aria-label="أقسام الصفحة" hidden>
-          <a href="#planner">المخطط</a>
-          <a href="#suggestions">اقتراحات المهام</a>
-          <a href="#templates">قوالب جاهزة</a>
-        </nav>
+        <nav class="topnav" id="topnav" aria-label="أقسام الصفحة" hidden></nav>
 
         <div class="topbar-actions">
           <button class="icon-btn" id="themeBtn" type="button" aria-label="الوضع الليلي" title="الوضع الليلي">
@@ -53,19 +49,10 @@
             </svg>
           </button>
 
-          <button class="btn btn-ghost btn-sm install-btn" id="installBtn" type="button" aria-label="ثبّت التطبيق" hidden>
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v10m0 0l-3.5-3.5M12 14l3.5-3.5M5 17.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="btn-label">ثبّت التطبيق</span>
-          </button>
-
           <div class="app-only topbar-app" id="appActions" hidden>
-            <button class="btn btn-ghost btn-sm" id="shareBtn" type="button" aria-label="شارك">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.6 13.5l6.8 3.9M15.4 6.6L8.6 10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18.5" r="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg>
-              <span class="btn-label">شارك</span>
-            </button>
-            <button class="btn btn-primary btn-sm" id="todayBtn" type="button" aria-label="الأسبوع الحالي">
+            <button class="btn btn-ghost btn-sm" id="todayBtn" type="button" aria-label="النهارده">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 3.5v4M16 3.5v4M3.5 10.5h17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              <span class="btn-label">الأسبوع الحالي</span>
+              <span class="btn-label">النهارده</span>
             </button>
             <div class="user-menu">
               <button class="user-chip" id="userChip" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="userPop" aria-label="حسابك">
@@ -81,6 +68,8 @@
                     <span id="popEmail" dir="ltr">—</span>
                   </div>
                 </div>
+                <button class="user-pop-item" id="shareBtn" type="button">شارك الخطة</button>
+                <button class="user-pop-item install-btn" id="installBtn" type="button" hidden>ثبّت التطبيق</button>
                 <button class="user-pop-item" id="logoutBtn" type="button">خروج من الحساب</button>
               </div>
             </div>
@@ -146,6 +135,7 @@
             باسوردك بنحفظه بشكل مشفّر — يعني حتى إحنا مش بنقدر نقراه. وفي أي وقت تقدر
             تخرج من حسابك من زرار «خروج».
           </p>
+          <p class="credit credit-auth" dir="ltr" aria-label="Hady Sleam"><span class="credit-mark" aria-hidden="true"></span>Hady Sleam</p>
         </div>
       </div>
     </section>
@@ -153,28 +143,16 @@
     <!-- ======================= التطبيق ======================= -->
     <div id="appView" hidden>
       <main id="main">
-        <section class="hero">
-          <div class="wrap hero-inner">
-            <div class="hero-copy">
-              <span class="eyebrow">أسبوعك من السبت للجمعة</span>
-              <h1>أسبوعك كله في شاشة واحدة</h1>
-              <p>
-                اكتب مهام كل يوم، علّم على اللي خلص، وابدأ من اقتراحات جاهزة زي المياه والصلاة
-                والقراءة. من غير تعقيد، ومن غير ما تنسى حاجة.
-              </p>
-              <div class="hero-cta">
-                <a class="btn btn-light" href="#planner">ابدأ أسبوعك</a>
-                <a class="btn btn-outline-light" href="#templates">شوف القوالب</a>
-              </div>
-              <ul class="hero-points">
-                <li>يشتغل على الموبايل والكمبيوتر</li>
-                <li>بيتحفظ تلقائي على حسابك</li>
-                <li>يتثبّت زي التطبيقات</li>
-              </ul>
+        <section class="strip">
+          <div class="wrap strip-inner">
+            <div class="strip-text">
+              <h1>أهلاً يا <span id="greetName">صاحبي</span></h1>
+              <p>الأسبوع ده خلصت <strong><span id="statDone">0</span> من <span id="statTotal">0</span></strong> مهمة <span id="stripCheer">— يلا بينا</span></p>
+              <span id="statLeft" hidden>0</span>
+              <span id="statToday" hidden>0</span>
             </div>
-
-            <div class="hero-panel" aria-live="polite">
-              <div class="ring-wrap">
+            <div class="strip-side">
+              <div class="ring-wrap sm">
                 <svg class="ring" viewBox="0 0 120 120" role="img" aria-label="نسبة إنجاز الأسبوع">
                   <circle class="ring-track" cx="60" cy="60" r="52" />
                   <circle class="ring-value" id="ringValue" cx="60" cy="60" r="52" />
@@ -184,66 +162,41 @@
                   <span>خلصت</span>
                 </div>
               </div>
-              <div class="hero-stats">
-                <div class="stat">
-                  <strong id="statDone">0</strong>
-                  <span>مهمة خلصت</span>
-                </div>
-                <div class="stat">
-                  <strong id="statLeft">0</strong>
-                  <span>فاضلة</span>
-                </div>
-                <div class="stat">
-                  <strong id="statToday">0</strong>
-                  <span>النهارده</span>
-                </div>
-              </div>
+              <button class="btn btn-light" id="ctaAdd" type="button">+ أضف مهمة</button>
             </div>
           </div>
         </section>
 
         <div class="wrap layout">
           <aside class="rail">
-            <section class="card" id="routines">
-              <header class="card-head">
-                <h2>روتين جاهز</h2>
-                <p>مجموعة مهام متتابعة بأوقاتها، بتتحمّل بضغطة على اليوم المختار.</p>
-              </header>
-              <div id="routineList" class="routine-list"></div>
-            </section>
-
-            <section class="card" id="suggestions">
-              <header class="card-head">
-                <h2>اقتراحات المهام</h2>
-                <p>دوس على أي اقتراح وهو بيتضاف على اليوم اللي مختاره.</p>
-              </header>
-
-              <div class="target-row">
-                <label for="targetDay">هتتضاف على</label>
-                <select id="targetDay" class="select"></select>
-                <label class="switch">
-                  <input type="checkbox" id="allDays" />
-                  <span>كل الأيام</span>
-                </label>
+            <section class="card" id="tools">
+              <div class="tools-tabs" role="tablist" aria-label="أدوات">
+                <button type="button" class="tools-tab is-active" id="tabSug" role="tab" aria-selected="true" aria-controls="suggestions">اقتراحات</button>
+                <button type="button" class="tools-tab" id="tabRoutines" role="tab" aria-selected="false" aria-controls="routines">روتين</button>
+                <button type="button" class="tools-tab" id="tabTemplates" role="tab" aria-selected="false" aria-controls="templates">قوالب</button>
               </div>
 
-              <div id="suggestionList" class="suggestion-list"></div>
-            </section>
+              <div class="tools-panel" id="suggestions" role="tabpanel" aria-labelledby="tabSug">
+                <div class="target-row">
+                  <label for="targetDay">هتتضاف على</label>
+                  <select id="targetDay" class="select"></select>
+                  <label class="switch">
+                    <input type="checkbox" id="allDays" />
+                    <span>كل الأيام</span>
+                  </label>
+                </div>
+                <div id="suggestionList" class="suggestion-list"></div>
+              </div>
 
-            <section class="card" id="templates">
-              <header class="card-head">
-                <h2>قوالب جاهزة</h2>
-                <p>جداول كاملة بضغطة واحدة على اليوم المختار.</p>
-              </header>
-              <div id="templateList" class="template-list"></div>
-            </section>
+              <div class="tools-panel" id="routines" role="tabpanel" aria-labelledby="tabRoutines" hidden>
+                <p class="tools-hint">مجموعة مهام متتابعة بأوقاتها، بتتحمّل بضغطة على اليوم المختار.</p>
+                <div id="routineList" class="routine-list"></div>
+              </div>
 
-            <section class="card card-tip">
-              <h2>نصيحة سريعة</h2>
-              <p>
-                ابدأ بيوم واحد بس. لو اليوم مشي، انسخه على باقي الأيام من زرار
-                <strong>«انسخ اليوم»</strong> اللي جوّه كل يوم.
-              </p>
+              <div class="tools-panel" id="templates" role="tabpanel" aria-labelledby="tabTemplates" hidden>
+                <p class="tools-hint">جداول كاملة بضغطة واحدة على اليوم المختار.</p>
+                <div id="templateList" class="template-list"></div>
+              </div>
             </section>
           </aside>
 
@@ -274,10 +227,10 @@
             <section class="card review-card" id="review">
               <header class="card-head review-head">
                 <div>
-                  <h2>مراجعة الأسبوع</h2>
-                  <p>أرقامك الحقيقية: أكتر يوم إنتاجية، والتصنيفات اللي خدت وقتك، ومقارنة بالأسبوع اللي فات.</p>
+                  <h2>ملخص الأسبوع</h2>
+                  <p>أرقامك في آخر الأسبوع: أكتر يوم إنتاجية، ومقارنة باللي فات.</p>
                 </div>
-                <button class="btn btn-ghost btn-sm" id="reviewToggle" type="button" aria-expanded="false" aria-controls="reviewBody">اعرض المراجعة</button>
+                <button class="btn btn-ghost btn-sm" id="reviewToggle" type="button" aria-expanded="false" aria-controls="reviewBody">اعرض الملخص</button>
               </header>
               <div id="reviewBody" class="review-body" hidden></div>
             </section>
@@ -289,6 +242,7 @@
         <div class="wrap footer-inner">
           <span>قاوم — مخطط بسيط لأسبوع منظم.</span>
           <span class="muted">خطتك متحفظة على حسابك.</span>
+          <span class="credit" dir="ltr" aria-label="Hady Sleam"><span class="credit-mark" aria-hidden="true"></span>Hady Sleam</span>
         </div>
       </footer>
     </div>

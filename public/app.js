@@ -757,6 +757,8 @@
     $('#ringValue').style.strokeDashoffset = String(326.7 * (1 - pct / 100));
     $('#statDone').textContent = String(done);
     $('#statLeft').textContent = String(left);
+    const statTotal = $('#statTotal');
+    if (statTotal) statTotal.textContent = String(total);
 
     const todayTasks = week.days[todayKey()] || [];
     $('#statToday').textContent = String(todayTasks.filter((t) => !t.done).length);
@@ -1616,6 +1618,8 @@
       const displayName = app.user.name || 'صاحب الخطة';
       const initial = displayName.trim().charAt(0) || 'ق';
       $('#userName').textContent = displayName;
+      const greet = $('#greetName');
+      if (greet) greet.textContent = displayName.split(' ')[0];
       $('#userAvatar').textContent = initial;
       $('#popName').textContent = displayName;
       $('#popAvatar').textContent = initial;
@@ -2036,6 +2040,31 @@
       });
     }
 
+    const toolsTabs = document.querySelectorAll('.tools-tab');
+    toolsTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        toolsTabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+          const panel = document.getElementById(t.getAttribute('aria-controls'));
+          if (panel) panel.hidden = !active;
+        });
+      });
+    });
+
+    const ctaAdd = $('#ctaAdd');
+    if (ctaAdd) {
+      ctaAdd.addEventListener('click', () => {
+        const planner = $('#planner');
+        if (planner) planner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const input = document.querySelector(
+          `.day-card[data-day="${app.selected}"] .add-form input`
+        );
+        if (input) setTimeout(() => input.focus({ preventScroll: true }), 350);
+      });
+    }
+
     const reviewToggle = $('#reviewToggle');
     if (reviewToggle) {
       reviewToggle.addEventListener('click', () => {
@@ -2043,7 +2072,7 @@
         const open = body.hidden;
         body.hidden = !open;
         reviewToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        reviewToggle.textContent = open ? 'اقفل المراجعة' : 'اعرض المراجعة';
+        reviewToggle.textContent = open ? 'اقفل الملخص' : 'اعرض الملخص';
         if (open) renderReview();
       });
     }
