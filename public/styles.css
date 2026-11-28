@@ -792,9 +792,15 @@ a {
 .hero-inner {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
   padding-top: 26px;
   padding-bottom: 28px;
+}
+
+.hero-copy,
+.hero-panel {
+  min-width: 0;
 }
 
 .eyebrow {
@@ -1351,11 +1357,13 @@ a {
 
 .week-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 10px;
 }
 
 .day-card {
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
@@ -1387,6 +1395,7 @@ a {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 
 .day-head .d-name {
@@ -1456,6 +1465,7 @@ a {
   padding: 0;
   margin: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
 }
 
