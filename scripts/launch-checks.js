@@ -25,7 +25,7 @@ const DATA_FILE = path.join(DIR, 'db.json');
 
 const MARKER_A = 'علامة_فحص_أ_٩٩١';
 const MARKER_B = 'علامة_فحص_ب_٧٧٢';
-const PERSONAL_STRINGS = ['الكتّاب', 'كورس حضوري', 'hady@qawem.demo'];
+const PERSONAL_STRINGS = ['demo@qawem.demo'];
 const GENERIC_STARTERS = ['مياه 8 أكواب', 'الصلاوات الخمس في وقتها', 'إنجليزي 10 دقايق'];
 
 const results = [];
@@ -223,7 +223,7 @@ function stateText(state) {
       seesA: document.body.innerText.includes(a),
       seesB: document.body.innerText.includes(b),
       starterCount: starters.filter((s) => document.body.innerText.includes(s)).length,
-      personal: document.body.innerText.includes('الكتّاب'),
+      personal: document.body.innerText.includes('كورس حضوري'),
     }), { a: MARKER_A, b: MARKER_B, starters: GENERIC_STARTERS });
     check('new user on same device sees no previous tasks', !cView.seesA && !cView.seesB, JSON.stringify(cView));
     check('new user gets generic starter week', cView.starterCount === GENERIC_STARTERS.length && !cView.personal);

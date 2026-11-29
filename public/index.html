@@ -13,11 +13,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="قاوم" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="manifest" href="/manifest.webmanifest?v=8" />
+    <link rel="manifest" href="/manifest.webmanifest?v=9" />
     <link rel="icon" href="/icons/logo-192.png" sizes="192x192" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/logo-apple-touch-180.png" />
     <link rel="stylesheet" href="/fonts/cairo.css" />
-    <link rel="stylesheet" href="/styles.css?v=8" />
+    <link rel="stylesheet" href="/styles.css?v=9" />
   </head>
   <body>
     <a class="skip" href="#main">روح للمحتوى</a>
@@ -68,7 +68,9 @@
                 </div>
                 <button class="user-pop-item" id="shareBtn" type="button">شارك الخطة</button>
                 <button class="user-pop-item install-btn" id="installBtn" type="button" hidden>ثبّت التطبيق</button>
+                <a class="user-pop-item" href="/privacy.html" target="_blank" rel="noopener">الخصوصية</a>
                 <button class="user-pop-item" id="logoutBtn" type="button">خروج من الحساب</button>
+                <button class="user-pop-item" id="deleteAccountBtn" type="button">حذف حسابي</button>
               </div>
             </div>
           </div>
@@ -131,7 +133,7 @@
           <p class="auth-legal">
             <strong>خصوصيتك:</strong> خطتك بتتحفظ على حسابك إنت بس، ومحدش تاني بيشوفها.
             باسوردك بنحفظه بشكل مشفّر — يعني حتى إحنا مش بنقدر نقراه. وفي أي وقت تقدر
-            تخرج من حسابك من زرار «خروج».
+            تخرج من حسابك من زرار «خروج» أو تحذفه نهائياً من «حذف حسابي». <a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a>
           </p>
           <p class="credit credit-auth" dir="ltr" aria-label="Hady Sleam"><span class="credit-mark" aria-hidden="true"></span>Hady Sleam</p>
         </div>
@@ -266,6 +268,6 @@
       <button type="button" id="toastUndo">تراجع</button>
     </div>
 
-    <script src="/app.js?v=8" defer></script>
+    <script src="/app.js?v=9" defer></script>
   </body>
 </html>

@@ -13,11 +13,11 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 const BASE = process.argv[2] || process.env.BASE || 'http://localhost:4173';
-const EMAIL = process.env.DEMO_EMAIL || 'hady@qawem.demo';
+const EMAIL = process.env.DEMO_EMAIL || 'demo@qawem.demo';
 const PASSWORD = process.env.DEMO_PASSWORD || 'qawem12345';
 
 (async () => {
-  const { cookie, user } = await ensureUser(BASE, { name: 'هادي', email: EMAIL, password: PASSWORD });
+  const { cookie, user } = await ensureUser(BASE, { name: 'تجريبي', email: EMAIL, password: PASSWORD });
   await seedPlan(BASE, cookie, buildState());
   console.log(`demo user: ${user.name} <${user.email}> (${user.id})`);
   console.log(`password: ${PASSWORD}`);

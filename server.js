@@ -73,8 +73,9 @@ const TRUST_PROXY = process.env.TRUST_PROXY === '1' || IS_PROD;
 
 function clientIp(req) {
   if (TRUST_PROXY) {
-    const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-    if (fwd) return fwd;
+    // آخر عنوان هو اللي ضافه البروكسي الموثوق؛ الأول ممكن المهاجم يزوّره.
+    const parts = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (parts.length) return parts[parts.length - 1];
   }
   return (req.socket && req.socket.remoteAddress) || 'unknown';
 }
@@ -266,9 +267,19 @@ function cleanName(value) {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
 }
 
-function checkPassword(value) {
+const COMMON_PASSWORDS = new Set([
+  '12345678', '123456789', '1234567890', 'password', 'password1', 'qwertyui', 'qwerty123',
+  '11111111', '00000000', 'iloveyou', 'abc12345', 'admin123', 'letmein1', '87654321',
+]);
+
+function checkPassword(value, email = '') {
   if (typeof value !== 'string') return false;
-  return value.length >= 8 && value.length <= 200;
+  if (value.length < 8 || value.length > 200) return false;
+  const lower = value.toLowerCase();
+  if (COMMON_PASSWORDS.has(lower)) return false;
+  if (email && (lower === email || lower === email.split('@')[0])) return false;
+  if (/^(.)\1+$/.test(value)) return false;
+  return true;
 }
 
 /* ------------------------------ المسارات ------------------------------ */
@@ -283,7 +294,7 @@ async function handleSignup(req, res) {
   const password = body.password;
 
   if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'invalid_email' });
-  if (!checkPassword(password)) return sendJson(res, 400, { error: 'weak_password' });
+  if (!checkPassword(password, email)) return sendJson(res, 400, { error: 'weak_password' });
 
   const existing = await store.findUserByEmail(email);
   if (existing) return sendJson(res, 409, { error: 'email_taken' });
@@ -340,6 +351,21 @@ async function handleLogout(req, res) {
   return sendJson(res, 200, { ok: true });
 }
 
+async function handleDeleteAccount(req, res) {
+  const session = await currentSession(req);
+  if (!session) return sendJson(res, 401, { error: 'unauthorized' });
+  if (!rateLimit(`delete:${session.user.id}`, 5, 15 * 60 * 1000)) {
+    return sendJson(res, 429, { error: 'too_many_requests' });
+  }
+  const body = await readJson(req, MAX_JSON);
+  if (typeof body.password !== 'string' || !verifyPassword(body.password, session.user.passHash)) {
+    return sendJson(res, 403, { error: 'wrong_password' });
+  }
+  await store.deleteUser(session.user.id);
+  setSessionCookie(req, res, '', 0);
+  return sendJson(res, 200, { ok: true });
+}
+
 async function handleMe(req, res) {
   const session = await currentSession(req);
   if (!session) return sendJson(res, 200, { user: null });
@@ -372,6 +398,10 @@ async function handleState(req, res) {
 
 function serveStatic(req, res, pathname) {
   const rel = pathname === '/' ? '/index.html' : pathname;
+  if (/\/\.(?!well-known\/)/.test(rel)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('مش موجود');
+  }
   const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
   if (filePath !== PUBLIC_DIR && !filePath.startsWith(PUBLIC_DIR + path.sep)) {
     return sendJson(res, 403, { error: 'forbidden' });
@@ -410,6 +440,11 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 403, { error: 'bad_origin' });
   }
 
+  if (pathname.startsWith('/api/') && !rateLimit(`api:${clientIp(req)}`, 600, 5 * 60 * 1000)) {
+    res.setHeader('Retry-After', '300');
+    return sendJson(res, 429, { error: 'too_many_requests' });
+  }
+
   try {
     if (pathname === '/api/health') {
       return sendJson(res, 200, { ok: true, store: store.kind, uptime: Math.round(process.uptime()) });
@@ -419,6 +454,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/auth/login' && req.method === 'POST') return await handleLogin(req, res);
     if (pathname === '/api/auth/logout' && req.method === 'POST') return await handleLogout(req, res);
     if (pathname === '/api/auth/me' && req.method === 'GET') return await handleMe(req, res);
+    if (pathname === '/api/account/delete' && req.method === 'POST') return await handleDeleteAccount(req, res);
 
     if (pathname === '/api/state') {
       if (req.method === 'GET' || req.method === 'PUT') return await handleState(req, res);
@@ -441,6 +477,11 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 500, { error: 'server_error' });
   }
 });
+
+server.headersTimeout = 15 * 1000;
+server.requestTimeout = 30 * 1000;
+server.keepAliveTimeout = 5 * 1000;
+server.maxHeadersCount = 60;
 
 async function main() {
   await store.init();

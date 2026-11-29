@@ -2,12 +2,12 @@
 
 /* قاوم — service worker: يخلي التطبيق يفتح من غير نت */
 
-const VERSION = 'qawem-v8';
+const VERSION = 'qawem-v9';
 const SHELL = [
   '/',
-  '/styles.css?v=8',
-  '/app.js?v=8',
-  '/manifest.webmanifest?v=8',
+  '/styles.css?v=9',
+  '/app.js?v=9',
+  '/manifest.webmanifest?v=9',
   '/fonts/cairo.css',
   '/fonts/cairo-arabic-400.woff2',
   '/fonts/cairo-arabic-600.woff2',
@@ -50,8 +50,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(VERSION).then((cache) => cache.put('/', copy)).catch(() => {});
+          if (url.pathname === '/' && response.ok) {
+            const copy = response.clone();
+            caches.open(VERSION).then((cache) => cache.put('/', copy)).catch(() => {});
+          }
           return response;
         })
         .catch(() => caches.match('/').then((cached) => cached || caches.match('/index.html')))

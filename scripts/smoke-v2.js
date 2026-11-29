@@ -3,7 +3,7 @@ const BASE = 'http://localhost:4173';
 const { ensureUser, seedPlan, buildState } = require('./demo-data');
 
 (async () => {
-  const { cookie } = await ensureUser(BASE, { name: 'هادي', email: 'hady@qawem.demo', password: 'qawem12345' });
+  const { cookie } = await ensureUser(BASE, { name: 'تجريبي', email: 'demo@qawem.demo', password: 'qawem12345' });
   await seedPlan(BASE, cookie, buildState());
   const [cn, cv] = cookie.split('=');
   const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });

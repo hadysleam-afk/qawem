@@ -12,7 +12,7 @@ const { buildState, ensureUser, seedPlan } = require('./demo-data');
 
 const BASE = process.argv[2] || process.env.BASE || 'http://localhost:4173';
 const OUT = process.env.OUT_DIR || '/downloads/shots-qawem';
-const EMAIL = process.env.DEMO_EMAIL || 'hady@qawem.demo';
+const EMAIL = process.env.DEMO_EMAIL || 'demo@qawem.demo';
 const PASSWORD = process.env.DEMO_PASSWORD || 'qawem12345';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -20,7 +20,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
 
-  const { cookie } = await ensureUser(BASE, { name: 'هادي', email: EMAIL, password: PASSWORD });
+  const { cookie } = await ensureUser(BASE, { name: 'تجريبي', email: EMAIL, password: PASSWORD });
   await seedPlan(BASE, cookie, buildState());
   const [cookieName, cookieValue] = cookie.split('=');
 

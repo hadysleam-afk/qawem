@@ -1497,6 +1497,25 @@
     await loadPlan();
   }
 
+  async function deleteAccount() {
+    if (!window.confirm('هتحذف حسابك وكل خططك نهائياً، ومفيش رجوع. تكمل؟')) return;
+    const password = window.prompt('اكتب كلمة السر عشان نأكد الحذف:');
+    if (!password) return;
+    try {
+      await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ password }) });
+    } catch (_) {
+      showToast('كلمة السر غلط أو حصل خطأ. محذفناش حاجة.', true);
+      return;
+    }
+    try {
+      clearLocalPlan();
+    } catch (_) {}
+    app.user = null;
+    app.data = { version: 2, weeks: {} };
+    showAuth();
+    showToast('اتحذف حسابك وكل بياناتك.', false);
+  }
+
   async function logout() {
     try {
       await api('/api/auth/logout', { method: 'POST', body: '{}' });
@@ -1680,6 +1699,11 @@
     $('#logoutBtn').addEventListener('click', () => {
       closeUserMenu();
       logout();
+    });
+
+    $('#deleteAccountBtn').addEventListener('click', () => {
+      closeUserMenu();
+      deleteAccount();
     });
 
     bindUserMenu();
