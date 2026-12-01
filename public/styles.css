@@ -2835,3 +2835,39 @@ body.is-focusing {
   margin: 14px 0 0;
   text-align: center;
 }
+
+/* ------ إصلاح شاشات اللابتوب: أزرار الإجراءات المخفية كانت تأكل من عرض عنوان المهمة ------ */
+@media (hover: hover) and (pointer: fine) {
+  .task {
+    position: relative;
+  }
+  .task > .drag,
+  .task > .task-act,
+  .task > .del {
+    position: absolute;
+    top: 1px;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--surface);
+    box-shadow: 0 0 6px 3px var(--surface);
+    z-index: 2;
+  }
+  .task > .drag { inset-inline-end: 78px; cursor: grab; }
+  .task > .del { inset-inline-end: 0; }
+  .task > .task-act[data-action="focus"] { inset-inline-end: 26px; }
+  .task > .task-act[data-action="subs"] { inset-inline-end: 52px; }
+  .task:hover > .drag,
+  .task:hover > .task-act,
+  .task:hover > .del,
+  .task:focus-within > .drag,
+  .task:focus-within > .task-act,
+  .task:focus-within > .del {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* عنوان المهمة ياخد العرض المتاح كله في السطر */
+.task-title-row {
+  flex: 1 1 auto;
+}
