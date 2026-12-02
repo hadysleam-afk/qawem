@@ -2,11 +2,12 @@
 
 /* قاوم — service worker: يخلي التطبيق يفتح من غير نت */
 
-const VERSION = 'qawem-v9';
+const VERSION = 'qawem-v10';
 const SHELL = [
   '/',
-  '/styles.css?v=9',
-  '/app.js?v=9',
+  '/styles.css?v=10',
+  '/email.js?v=10',
+  '/app.js?v=10',
   '/manifest.webmanifest?v=9',
   '/fonts/cairo.css',
   '/fonts/cairo-arabic-400.woff2',

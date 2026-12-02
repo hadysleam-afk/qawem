@@ -275,10 +275,10 @@ const publicUser = (user) => ({ id: user.id, name: user.name, email: user.email 
 
 /* ------------------------------ التحقق ------------------------------ */
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const { isValidEmail, normalizeEmail, MESSAGE_AR: EMAIL_MESSAGE_AR } = require('./public/email');
 
 function cleanEmail(value) {
-  return typeof value === 'string' ? value.trim().toLowerCase().slice(0, 254) : '';
+  return normalizeEmail(value);
 }
 
 function cleanName(value) {
@@ -311,7 +311,7 @@ async function handleSignup(req, res) {
   const email = cleanEmail(body.email);
   const password = body.password;
 
-  if (!EMAIL_RE.test(email)) return sendJson(res, 400, { error: 'invalid_email' });
+  if (!isValidEmail(email)) return sendJson(res, 400, { error: 'invalid_email', message: EMAIL_MESSAGE_AR });
   if (!checkPassword(password, email)) return sendJson(res, 400, { error: 'weak_password' });
 
   const existing = await store.findUserByEmail(email);
@@ -345,7 +345,8 @@ async function handleLogin(req, res) {
   const email = cleanEmail(body.email);
   const password = body.password;
 
-  if (!EMAIL_RE.test(email) || typeof password !== 'string' || !password) {
+  // من غير شرط صيغة هنا عمدًا: حسابات قديمة لازم تفضل تقدر تدخل مهما كان شكل إيميلها.
+  if (!email || typeof password !== 'string' || !password) {
     return sendJson(res, 400, { error: 'invalid_credentials' });
   }
   if (!rateLimit(`login:${ip}:${email}`, 8, 15 * 60 * 1000)) {

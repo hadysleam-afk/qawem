@@ -80,6 +80,107 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   check('auth.invalid_email', badEmail.status === 400);
 
+  /* --------------------- صيغة الإيميل الصارمة --------------------- */
+  const emailRules = require('../public/email.js');
+  const validSamples = ['hady@gmail.com', 'a.b-c_d+e@mail-server.co.uk', 'x@y.io', 'user.name@sub.domain.org'];
+  const invalidSamples = [
+    'not-an-email', 'كلام', 'a@b', 'a@b.c', 'a b@c.com', '@x.com', 'a@', 'a..b@c.com', '.a@c.com',
+    'a.@c.com', 'a@c..com', 'a@-c.com', 'a@c-.com', 'ايميل@جيميل.كوم', `${'a'.repeat(250)}@b.co`,
+    'a@@b.com', 'a@b_c.com',
+  ];
+  check(
+    'email.unit_valid',
+    validSamples.every((e) => emailRules.isValidEmail(e)),
+    validSamples.filter((e) => !emailRules.isValidEmail(e)).join(',')
+  );
+  check(
+    'email.unit_invalid',
+    invalidSamples.every((e) => !emailRules.isValidEmail(e)),
+    invalidSamples.filter((e) => emailRules.isValidEmail(e)).join(',')
+  );
+  check('email.unit_normalize', emailRules.normalizeEmail('  Test@QAWEM.test ') === 'test@qawem.test');
+
+  const badSignups = ['كلام', 'words', 'a@b', 'a..b@c.com', 'a@c-.com', 'not-an-email'];
+  for (const bad of badSignups) {
+    const badIp = `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+    const r = await fetch(BASE + '/api/auth/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': badIp },
+      body: JSON.stringify({ email: bad, password: PASSWORD }),
+    });
+    const b = await r.json().catch(() => ({}));
+    check(
+      `auth.reject[${bad}]`,
+      r.status === 400 && b.error === 'invalid_email' && typeof b.message === 'string' && b.message.length > 0,
+      `${r.status} ${JSON.stringify(b)}`
+    );
+  }
+
+  const upperEmail = `UPPER-${Date.now()}@QAWEM.TEST`;
+  const upSignup = await req('/api/auth/signup', {
+    method: 'POST',
+    body: JSON.stringify({ email: upperEmail, password: PASSWORD }),
+  });
+  const upBody = await upSignup.json().catch(() => ({}));
+  check(
+    'auth.email_lowercased',
+    upSignup.status === 201 && upBody.user && upBody.user.email === upperEmail.toLowerCase(),
+    `${upSignup.status} ${upBody.user && upBody.user.email}`
+  );
+  const upLogin = await req('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email: upperEmail, password: PASSWORD }),
+  });
+  check('auth.login_case_insensitive', upLogin.status === 200, String(upLogin.status));
+
+  /* حساب قديم بإيميل مش بالصيغة الجديدة لازم يفضل يقدر يدخل */
+  const { spawn } = require('child_process');
+  const crypto = require('crypto');
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const legacyFile = path.join(os.tmpdir(), `qawem-legacy-${Date.now()}.json`);
+  const legacySalt = crypto.randomBytes(16).toString('hex');
+  const legacyHash = `scrypt$16384$8$1$${legacySalt}$${crypto
+    .scryptSync(PASSWORD, legacySalt, 64, { N: 16384, r: 8, p: 1 })
+    .toString('hex')}`;
+  fs.writeFileSync(
+    legacyFile,
+    JSON.stringify({
+      users: [{ id: 'u_legacy', name: 'قديم', email: 'قديم', passHash: legacyHash, createdAt: new Date().toISOString() }],
+      sessions: {},
+      plans: {},
+    })
+  );
+  const legacyPort = 4183;
+  const legacyChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+    env: { ...process.env, PORT: String(legacyPort), QAWEM_DATA_FILE: legacyFile, TRUST_PROXY: '1', DATABASE_URL: '' },
+    stdio: 'ignore',
+  });
+  try {
+    let legacyUp = false;
+    for (let i = 0; i < 40 && !legacyUp; i += 1) {
+      try {
+        const h = await fetch(`http://localhost:${legacyPort}/api/health`);
+        legacyUp = h.ok;
+      } catch (_) {
+        await sleep(250);
+      }
+    }
+    check('legacy.server_up', legacyUp);
+    const legacyLogin = await fetch(`http://localhost:${legacyPort}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'قديم', password: PASSWORD }),
+    });
+    check('legacy.login_weird_email', legacyLogin.status === 200, String(legacyLogin.status));
+  } finally {
+    legacyChild.kill();
+    try {
+      fs.unlinkSync(legacyFile);
+    } catch (_) {}
+  }
+
   const me = await req('/api/auth/me', { headers: { Cookie: cookie } });
   check('auth.me', me.status === 200 && (await me.json()).user.email === EMAIL);
 
@@ -171,6 +272,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('body[data-ready="true"]');
   check('ui.auth_screen', await page.$eval('#authView', (n) => !n.hidden));
+
+  // إيميل غلط في الواجهة: رسالة عربية فورية من غير ما يتعمل حساب
+  await page.click('#tabSignup');
+  await page.type('#authEmail', 'كلام');
+  await page.type('#authPassword', PASSWORD);
+  await page.click('#authSubmit');
+  await sleep(400);
+  const errShown = await page.$eval('#authError', (n) => !n.hidden && n.textContent.includes('إيميل'));
+  check('ui.invalid_email_message', errShown);
+  await page.$eval('#authEmail', (n) => {
+    n.value = '';
+  });
+  await page.$eval('#authPassword', (n) => {
+    n.value = '';
+  });
 
   // تسجيل حساب من الواجهة
   const uiEmail = `ui-${Date.now()}@qawem.test`;

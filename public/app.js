@@ -107,7 +107,7 @@
   const AUTH_ERRORS = {
     invalid_credentials: 'الإيميل أو الباسورد مش مظبوطين.',
     email_taken: 'الإيميل ده معمول بيه حساب قبل كده. جرّب تدخل.',
-    invalid_email: 'اكتب إيميل صح.',
+    invalid_email: 'اكتب إيميل صحيح بالشكل ده: name@example.com',
     weak_password: 'الباسورد لازم 8 حروف على الأقل.',
     too_many_requests: 'محاولات كتير. استنى شوية وجرّب تاني.',
     server_error: 'حصلت مشكلة عندنا. جرّب تاني بعد شوية.',
@@ -1430,13 +1430,17 @@
   async function submitAuth(event) {
     event.preventDefault();
     if (app.busy) return;
-    const email = $('#authEmail').value.trim();
+    const email = $('#authEmail').value.trim().toLowerCase();
     const password = $('#authPassword').value;
     const name = $('#authName').value.trim();
 
     setAuthError('');
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      setAuthError('اكتب إيميل صح.');
+    // نفس قواعد السيرفر (public/email.js) عشان الرسالة تظهر فورًا، والسيرفر هو الحكم النهائي.
+    const emailOk = window.QawemEmail
+      ? window.QawemEmail.isValidEmail(email)
+      : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+    if (!emailOk) {
+      setAuthError(AUTH_ERRORS.invalid_email);
       $('#authEmail').focus();
       return;
     }
