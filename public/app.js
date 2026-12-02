@@ -558,7 +558,9 @@
 
   async function loadPlan() {
     try {
-      const data = await api('/api/state');
+      const pending = app.statePrefetch || api('/api/state');
+      app.statePrefetch = null;
+      const data = await pending;
       if (data && data.state && data.state.weeks) {
         app.data = data.state;
       } else {
@@ -1960,9 +1962,19 @@
       }
     } catch (_) {}
 
+    /* نبدأ تحميل الخطة مع التحقق من الحساب بالتوازي بدل ورا بعض */
+    let hadUser = false;
+    try {
+      hadUser = !!(JSON.parse(localStorage.getItem(USER_KEY) || 'null') || {}).id;
+    } catch (_) {}
+    if (hadUser) {
+      app.statePrefetch = api('/api/state');
+      app.statePrefetch.catch(() => {});
+    }
     try {
       const data = await api('/api/auth/me');
       if (!data || !data.user) {
+        app.statePrefetch = null;
         clearLocalPlan();
         showAuth();
       } else {
@@ -1970,6 +1982,7 @@
         await enterApp();
       }
     } catch (err) {
+      if (err.code === 'offline') app.statePrefetch = null;
       let cachedUser = null;
       try {
         cachedUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');

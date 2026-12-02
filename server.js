@@ -10,6 +10,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { createStore } = require('./lib/store');
 
 const PORT = Number(process.env.PORT || 4173);
@@ -202,24 +203,41 @@ async function currentSession(req) {
   const token = parseCookies(req.headers.cookie || '')[SESSION_COOKIE];
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
   const tokenHash = sha256(token);
-  const session = await store.findSession(tokenHash);
-  if (!session) return null;
-  const user = await store.findUserById(session.userId);
-  if (!user) return null;
-  return { user, tokenHash };
+  const found = await store.findSessionWithUser(tokenHash);
+  if (!found) return null;
+  return { user: found.user, tokenHash };
 }
 
 /* ------------------------------ الردود ------------------------------ */
 
+const COMPRESSIBLE = /^(text\/|application\/(json|javascript|manifest\+json)|image\/svg)/;
+
+function acceptsGzip(req) {
+  return /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+}
+
 function sendJson(res, status, body) {
-  const payload = JSON.stringify(body);
-  res.writeHead(status, {
+  const payload = Buffer.from(JSON.stringify(body));
+  const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
-    'Content-Length': Buffer.byteLength(payload),
-  });
+    Vary: 'Accept-Encoding',
+  };
+  const req = res.req;
+  if (payload.length > 1024 && req && acceptsGzip(req)) {
+    const gz = zlib.gzipSync(payload, { level: 6 });
+    headers['Content-Encoding'] = 'gzip';
+    headers['Content-Length'] = gz.length;
+    res.writeHead(status, headers);
+    return res.end(gz);
+  }
+  headers['Content-Length'] = payload.length;
+  res.writeHead(status, headers);
   res.end(payload);
 }
+
+/* ملفات ثابتة مضغوطة ومخزنة في الذاكرة (بتتحدث لو الملف اتغير) */
+const staticCache = new Map();
 
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
@@ -414,12 +432,42 @@ function serveStatic(req, res, pathname) {
     const ext = path.extname(filePath).toLowerCase();
     const type = MIME[ext] || 'application/octet-stream';
     const noStore = pathname === '/' || rel === '/index.html' || rel === '/sw.js' || rel === '/manifest.webmanifest';
-    res.writeHead(200, {
+    const longLived = /^\/(fonts|icons|sounds)\//.test(rel);
+    const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+    const headers = {
       'Content-Type': type,
-      'Content-Length': stat.size,
-      'Cache-Control': noStore ? 'no-store' : 'public, max-age=3600',
+      'Cache-Control': noStore ? 'no-store' : longLived ? 'public, max-age=2592000' : 'public, max-age=3600',
+      ETag: etag,
+      Vary: 'Accept-Encoding',
+    };
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+    const wantGzip = COMPRESSIBLE.test(type) && stat.size > 1024 && acceptsGzip(req);
+    if (!wantGzip) {
+      headers['Content-Length'] = stat.size;
+      res.writeHead(200, headers);
+      if (req.method === 'HEAD') return res.end();
+      return fs.createReadStream(filePath).pipe(res);
+    }
+    const hit = staticCache.get(filePath);
+    const send = (gz) => {
+      headers['Content-Encoding'] = 'gzip';
+      headers['Content-Length'] = gz.length;
+      res.writeHead(200, headers);
+      res.end(req.method === 'HEAD' ? undefined : gz);
+    };
+    if (hit && hit.etag === etag) return send(hit.gz);
+    fs.readFile(filePath, (readErr, buf) => {
+      if (readErr) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('مش موجود');
+      }
+      const gz = zlib.gzipSync(buf, { level: 9 });
+      staticCache.set(filePath, { etag, gz });
+      send(gz);
     });
-    fs.createReadStream(filePath).pipe(res);
   });
 }
 
