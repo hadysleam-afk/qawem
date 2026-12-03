@@ -316,7 +316,9 @@ async function handleSignup(req, res) {
   if (!checkPassword(password, email)) return sendJson(res, 400, { error: 'weak_password' });
 
   const existing = await store.findUserByEmail(email);
-  if (existing) return sendJson(res, 409, { error: 'email_taken' });
+  // حساب لسه متفعّلش ممكن حد يكون سجّل بيه إيميل مش بتاعه: التسجيل التاني بيحل محله (وبيتطلب تفعيل برضه).
+  if (existing && existing.verified === false) await store.deleteUser(existing.id);
+  else if (existing) return sendJson(res, 409, { error: 'email_taken' });
 
   const user = {
     id: `u_${crypto.randomBytes(9).toString('hex')}`,
@@ -324,7 +326,7 @@ async function handleSignup(req, res) {
     email,
     passHash: hashPassword(password),
     createdAt: new Date().toISOString(),
-    verified: !mailer.isEnabled(),
+    verified: !verificationEnabled(),
   };
 
   try {
@@ -421,16 +423,23 @@ async function handleState(req, res) {
 
 const VERIFY_HOURS = 24;
 
-function baseUrl(req) {
-  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/+$/, '');
-  return `${isHttps(req) ? 'https' : 'http'}://${req.headers.host}`;
+/** أساس اللينك: من PUBLIC_URL بس. مبنثقش في هيدر Host لأن المهاجم يقدر يزوّره (لينك تفعيل لموقع تاني). */
+function baseUrl() {
+  return (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+}
+
+/** التفعيل شغّال بس لو مفتاح الإيميل + المرسل + PUBLIC_URL (https في الإنتاج) متظبطين. غير كده الحسابات بتتفعل تلقائي. */
+function verificationEnabled() {
+  const base = baseUrl();
+  if (!mailer.isEnabled() || !base) return false;
+  return IS_PROD ? /^https:\/\//.test(base) : /^https?:\/\//.test(base);
 }
 
 /** بيعمل توكن جديد (الهاش بس هو اللي بيتخزن) وبيبعت الإيميل بدون ما يستنى أو يرمي خطأ. */
 function sendVerification(req, user) {
   const token = crypto.randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + VERIFY_HOURS * 3600 * 1000).toISOString();
-  const link = `${baseUrl(req)}/verify?token=${token}`;
+  const link = `${baseUrl()}/verify?token=${token}`;
   Promise.resolve()
     .then(() => store.createVerifyToken({ tokenHash: sha256(token), userId: user.id, expiresAt }))
     .then(() => mailer.sendMail({ to: user.email, ...mailer.verificationEmail(link, user.name) }))

@@ -158,6 +158,18 @@ async function startApp(port, env, dataFile) {
     const anonResend = await req('/api/auth/resend', { method: 'POST', body: '{}' });
     check('resend.requires_session', anonResend.status === 401);
 
+    /* حقن HTML في الاسم + هيدر Host مزوّر */
+    ipN = 70;
+    const inj = await signup('inject@example.com', { body: JSON.stringify({ name: '<a href="https://evil.example">اضغط</a>', email: 'inject@example.com', password: 'strong-pass-123' }), headers: { Host: 'evil.example' } });
+    await sleep(500);
+    const injMail = mails[mails.length - 1];
+    check('mail.name_html_escaped', !injMail.htmlContent.includes('<a href="https://evil.example"') && injMail.htmlContent.includes('&lt;a'));
+    const injLink = (injMail.textContent.match(/https?:\/\/\S+\/verify\?token=[a-f0-9]{64}/) || [])[0] || '';
+    check('mail.link_ignores_host_header', injLink.startsWith(BASE + '/verify?token='), injLink.slice(0, 40));
+    /* حساب غير مفعّل: التسجيل التاني بنفس الإيميل بيحل محله */
+    ipN = 71;
+    const re = await signup('inject@example.com');
+    check('squat.unverified_replaceable', re.status === 201, String(re.status));
     /* الخدمة واقعة/معلّقة: التسجيل مبيقعش ومبيستناش */
     for (const m of ['fail', 'hang']) {
       mode.current = m;
