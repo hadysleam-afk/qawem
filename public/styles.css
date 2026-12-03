@@ -239,6 +239,31 @@ a {
   color: var(--ink-soft);
 }
 
+.btn-danger {
+  background: #b3372f;
+  color: #fff;
+}
+
+.btn-danger:hover {
+  background: #9c2d26;
+}
+
+.btn-danger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.delete-modal-text {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 4px 0 14px;
+}
+
+.delete-modal-field {
+  text-align: start;
+  margin-bottom: 12px;
+}
+
 .btn-ghost:hover {
   background: var(--bg-soft);
   border-color: var(--ink-soft);
@@ -708,7 +733,8 @@ a {
 }
 
 .password-wrap input {
-  padding-inline-end: 64px;
+  /* الحقل ltr والزرار على الشمال في الصفحة العربية: خلي مكان للزرار ناحية الشمال */
+  padding-left: 64px;
 }
 
 .reveal {

@@ -1564,16 +1564,40 @@
     await loadPlan();
   }
 
+  function openDeleteModal() {
+    const modal = $('#deleteModal');
+    $('#deletePassword').value = '';
+    $('#deleteError').hidden = true;
+    modal.hidden = false;
+    setTimeout(() => $('#deletePassword').focus(), 50);
+  }
+
+  function closeDeleteModal() {
+    $('#deleteModal').hidden = true;
+  }
+
+  function deleteError(msg) {
+    const el = $('#deleteError');
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
   async function deleteAccount() {
-    if (!window.confirm('هتحذف حسابك وكل خططك نهائياً، ومفيش رجوع. تكمل؟')) return;
-    const password = window.prompt('اكتب كلمة السر عشان نأكد الحذف:');
-    if (!password) return;
+    const password = $('#deletePassword').value;
+    if (!password) {
+      deleteError('اكتب كلمة السر الأول.');
+      return;
+    }
+    const btn = $('#deleteConfirmBtn');
+    btn.disabled = true;
     try {
       await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ password }) });
     } catch (_) {
-      showToast('كلمة السر غلط أو حصل خطأ. محذفناش حاجة.', true);
+      btn.disabled = false;
+      deleteError('كلمة السر غلط أو حصل خطأ. محذفناش حاجة.');
       return;
     }
+    closeDeleteModal();
     try {
       clearLocalPlan();
     } catch (_) {}
@@ -1773,7 +1797,14 @@
 
     $('#deleteAccountBtn').addEventListener('click', () => {
       closeUserMenu();
-      deleteAccount();
+      openDeleteModal();
+    });
+
+    $('#deleteConfirmBtn').addEventListener('click', deleteAccount);
+    $('#deleteCancelBtn').addEventListener('click', closeDeleteModal);
+    $('#deletePassword').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') deleteAccount();
+      if (event.key === 'Escape') closeDeleteModal();
     });
 
     bindUserMenu();

@@ -6,7 +6,7 @@
     <title>قاوم — مخطط الأسبوع</title>
     <meta
       name="description"
-      content="قاوم: مخطط أسبوعي عربي بسيط وسريع. أيام، خانة صح لكل مهمة، اقتراحات جاهزة (مياه، صلاة، قراءة، إنجليزي)، وقوالب لجدولك. شغّال على الموبايل والكمبيوتر، ويتثبّت على الشاشة الرئيسية."
+      content="قاوم: مخطط أسبوعي عربي بسيط وسريع. أيام، خانة صح لكل مهمة، اقتراحات جاهزة (مياه، صلاة، قراءة، إنجليزي). شغّال على الموبايل والكمبيوتر، ويتثبّت على الشاشة الرئيسية."
     />
     <meta name="theme-color" content="#0E7A5F" />
     <meta name="color-scheme" content="light dark" />
@@ -274,6 +274,22 @@
         <p class="focus-credit">أصوات طبيعة مجانية (ملكية عامة / CC BY — Wikimedia Commons)</p>
         <p class="focus-meta" id="focusMeta">جلسات النهارده: 0</p>
         <button type="button" class="focus-close" id="focusClose" aria-label="اقفل شاشة التركيز">×</button>
+      </div>
+    </div>
+
+    <div class="focus" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" hidden>
+      <div class="focus-inner">
+        <h2 class="focus-title" id="deleteModalTitle">حذف الحساب نهائياً</h2>
+        <p class="delete-modal-text">هتحذف حسابك وكل خططك نهائياً، ومفيش رجوع. اكتب كلمة السر عشان تأكيد الحذف.</p>
+        <div class="field delete-modal-field">
+          <label for="deletePassword">كلمة السر</label>
+          <input id="deletePassword" type="password" autocomplete="current-password" dir="ltr" maxlength="200" placeholder="••••••••" />
+        </div>
+        <p class="auth-error" id="deleteError" role="alert" hidden></p>
+        <div class="focus-actions">
+          <button type="button" class="btn btn-danger" id="deleteConfirmBtn">احذف حسابي</button>
+          <button type="button" class="btn btn-ghost" id="deleteCancelBtn">إلغاء</button>
+        </div>
       </div>
     </div>
 
