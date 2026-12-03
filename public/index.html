@@ -17,7 +17,7 @@
     <link rel="icon" href="/icons/logo-192.png" sizes="192x192" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/logo-apple-touch-180.png" />
     <link rel="stylesheet" href="/fonts/cairo.css" />
-    <link rel="stylesheet" href="/styles.css?v=10" />
+    <link rel="stylesheet" href="/styles.css?v=11" />
   </head>
   <body>
     <a class="skip" href="#main">روح للمحتوى</a>
@@ -136,6 +136,20 @@
             تخرج من حسابك من زرار «خروج» أو تحذفه نهائياً من «حذف حسابي». <a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a>
           </p>
           <p class="credit credit-auth" dir="ltr" aria-label="Hady Sleam"><span class="credit-mark" aria-hidden="true"></span>Hady Sleam</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= تفعيل الإيميل ======================= -->
+    <section class="auth" id="verifyView" hidden>
+      <div class="wrap">
+        <div class="auth-card verify-card">
+          <h2>فعّل إيميلك</h2>
+          <p>بعتنالك لينك تفعيل على <strong dir="ltr" id="verifyEmail"></strong>. دوس عليه وبعدين ارجع هنا (لو مجاش، بص في Spam).</p>
+          <p class="auth-error" id="verifyMsg" role="status" hidden></p>
+          <button class="btn btn-primary btn-block" id="verifyCheck" type="button">فعّلت الإيميل</button>
+          <button class="btn btn-block" id="verifyResend" type="button">ابعت اللينك تاني</button>
+          <button class="link-btn" id="verifyLogout" type="button">خروج</button>
         </div>
       </div>
     </section>
@@ -268,7 +282,7 @@
       <button type="button" id="toastUndo">تراجع</button>
     </div>
 
-    <script src="/email.js?v=10" defer></script>
-    <script src="/app.js?v=10" defer></script>
+    <script src="/email.js?v=11" defer></script>
+    <script src="/app.js?v=11" defer></script>
   </body>
 </html>

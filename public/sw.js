@@ -5,9 +5,9 @@
 const VERSION = 'qawem-v10';
 const SHELL = [
   '/',
-  '/styles.css?v=10',
-  '/email.js?v=10',
-  '/app.js?v=10',
+  '/styles.css?v=11',
+  '/email.js?v=11',
+  '/app.js?v=11',
   '/manifest.webmanifest?v=9',
   '/fonts/cairo.css',
   '/fonts/cairo-arabic-400.woff2',

@@ -12,6 +12,7 @@ const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
 const { createStore } = require('./lib/store');
+const mailer = require('./lib/mailer');
 
 const PORT = Number(process.env.PORT || 4173);
 const ROOT = __dirname;
@@ -271,7 +272,7 @@ async function readJson(req, limit) {
   }
 }
 
-const publicUser = (user) => ({ id: user.id, name: user.name, email: user.email });
+const publicUser = (user) => ({ id: user.id, name: user.name, email: user.email, verified: user.verified !== false });
 
 /* ------------------------------ التحقق ------------------------------ */
 
@@ -323,6 +324,7 @@ async function handleSignup(req, res) {
     email,
     passHash: hashPassword(password),
     createdAt: new Date().toISOString(),
+    verified: !mailer.isEnabled(),
   };
 
   try {
@@ -333,6 +335,7 @@ async function handleSignup(req, res) {
   }
 
   await startSession(req, res, user);
+  if (!user.verified) sendVerification(req, user); // في الخلفية: مبنستناش الإرسال
   return sendJson(res, 201, { user: publicUser(user) });
 }
 
@@ -394,6 +397,7 @@ async function handleMe(req, res) {
 async function handleState(req, res) {
   const session = await currentSession(req);
   if (!session) return sendJson(res, 401, { error: 'unauthorized' });
+  if (session.user.verified === false) return sendJson(res, 403, { error: 'email_unverified' });
 
   if (req.method === 'GET') {
     const state = await store.getPlan(session.user.id);
@@ -411,6 +415,93 @@ async function handleState(req, res) {
   }
   await store.savePlan(session.user.id, state);
   return sendJson(res, 200, { ok: true, savedAt: new Date().toISOString() });
+}
+
+/* ------------------------------ التفعيل ------------------------------ */
+
+const VERIFY_HOURS = 24;
+
+function baseUrl(req) {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/+$/, '');
+  return `${isHttps(req) ? 'https' : 'http'}://${req.headers.host}`;
+}
+
+/** بيعمل توكن جديد (الهاش بس هو اللي بيتخزن) وبيبعت الإيميل بدون ما يستنى أو يرمي خطأ. */
+function sendVerification(req, user) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + VERIFY_HOURS * 3600 * 1000).toISOString();
+  const link = `${baseUrl(req)}/verify?token=${token}`;
+  Promise.resolve()
+    .then(() => store.createVerifyToken({ tokenHash: sha256(token), userId: user.id, expiresAt }))
+    .then(() => mailer.sendMail({ to: user.email, ...mailer.verificationEmail(link, user.name) }))
+    .then((r) => {
+      if (!r.ok) console.error('[qawem] verification mail failed:', r.error);
+    })
+    .catch((err) => console.error('[qawem] verification error:', err && err.message));
+}
+
+function verifyPage(ok) {
+  const title = ok ? 'اتفعّل حسابك ✓' : 'اللينك ده مش شغّال';
+  const msg = ok
+    ? 'تمام، حسابك اتفعّل. تقدر تكمل على قاوم.'
+    : 'اللينك منتهي أو اتستخدم قبل كده. ادخل على قاوم واطلب لينك جديد من زرار «ابعت تاني».';
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} | قاوم</title><style>body{margin:0;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;background:#f6f4ef;color:#1d2a26;display:grid;place-items:center;min-height:100vh;text-align:center;padding:20px}main{max-width:420px}a{display:inline-block;margin-top:14px;background:#1f6b57;color:#fff;padding:10px 24px;border-radius:8px;text-decoration:none}@media(prefers-color-scheme:dark){body{background:#101614;color:#e8efec}}</style></head><body><main><h1>${title}</h1><p>${msg}</p><a href="/">افتح قاوم</a></main></body></html>`;
+}
+
+async function handleVerify(req, res, url) {
+  if (!rateLimit(`verify:${clientIp(req)}`, 30, 15 * 60 * 1000)) {
+    return sendJson(res, 429, { error: 'too_many_requests' });
+  }
+  const token = url.searchParams.get('token') || '';
+  let ok = false;
+  if (/^[a-f0-9]{64}$/.test(token)) {
+    const userId = await store.consumeVerifyToken(sha256(token));
+    if (userId) {
+      await store.setVerified(userId);
+      ok = true;
+    }
+  }
+  const body = Buffer.from(verifyPage(ok));
+  res.writeHead(ok ? 200 : 400, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Content-Length': body.length,
+  });
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+async function handleResend(req, res) {
+  const session = await currentSession(req);
+  if (!session) return sendJson(res, 401, { error: 'unauthorized' });
+  if (session.user.verified !== false) return sendJson(res, 200, { ok: true, verified: true });
+  // حد أقصى 3 مرات في الساعة للحساب، و10 للـIP، عشان محدش يستغلها في سبام
+  if (
+    !rateLimit(`resend:${session.user.id}`, 3, 60 * 60 * 1000) ||
+    !rateLimit(`resend-ip:${clientIp(req)}`, 10, 60 * 60 * 1000)
+  ) {
+    return sendJson(res, 429, { error: 'too_many_requests' });
+  }
+  sendVerification(req, session.user);
+  return sendJson(res, 200, { ok: true });
+}
+
+/* ------------------------------ الزوار ------------------------------ */
+
+let visitSalt = null;
+
+async function handleHit(req, res) {
+  if (!rateLimit(`hit:${clientIp(req)}`, 60, 60 * 60 * 1000)) {
+    res.writeHead(204);
+    return res.end();
+  }
+  if (!visitSalt) visitSalt = await store.setMetaIfAbsent('visit_salt', crypto.randomBytes(24).toString('hex'));
+  const day = new Date().toISOString().slice(0, 10);
+  // هوية مجهولة لليوم ده بس: مفيش IP بيتخزن، ومينفعش تتربط بين يوم والتاني بدون الملح
+  const vid = sha256(`${visitSalt}|${day}|${clientIp(req)}|${req.headers['user-agent'] || ''}`).slice(0, 24);
+  const session = await currentSession(req).catch(() => null);
+  await store.recordVisit(day, vid, Boolean(session));
+  res.writeHead(204, { 'Cache-Control': 'no-store' });
+  res.end();
 }
 
 /* ------------------------------ الملفات ------------------------------ */
@@ -502,6 +593,8 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/auth/signup' && req.method === 'POST') return await handleSignup(req, res);
     if (pathname === '/api/auth/login' && req.method === 'POST') return await handleLogin(req, res);
     if (pathname === '/api/auth/logout' && req.method === 'POST') return await handleLogout(req, res);
+    if (pathname === '/api/auth/resend' && req.method === 'POST') return await handleResend(req, res);
+    if (pathname === '/api/hit' && req.method === 'POST') return await handleHit(req, res);
     if (pathname === '/api/auth/me' && req.method === 'GET') return await handleMe(req, res);
     if (pathname === '/api/account/delete' && req.method === 'POST') return await handleDeleteAccount(req, res);
 
@@ -509,6 +602,10 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET' || req.method === 'PUT') return await handleState(req, res);
       res.writeHead(405, { Allow: 'GET, PUT' });
       return res.end();
+    }
+
+    if (pathname === '/verify' && (req.method === 'GET' || req.method === 'HEAD')) {
+      return await handleVerify(req, res, new URL(req.url, 'http://x'));
     }
 
     if (pathname.startsWith('/api/')) return sendJson(res, 404, { error: 'not_found' });

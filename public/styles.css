@@ -2871,3 +2871,6 @@ body.is-focusing {
 .task-title-row {
   flex: 1 1 auto;
 }
+
+.verify-card { display: grid; gap: 12px; text-align: center; margin-top: 40px; }
+.verify-card .btn { width: 100%; }

@@ -107,6 +107,7 @@
   const AUTH_ERRORS = {
     invalid_credentials: 'الإيميل أو الباسورد مش مظبوطين.',
     email_taken: 'الإيميل ده معمول بيه حساب قبل كده. جرّب تدخل.',
+    email_unverified: 'فعّل إيميلك الأول.',
     invalid_email: 'اكتب إيميل صحيح بالشكل ده: name@example.com',
     weak_password: 'الباسورد لازم 8 حروف على الأقل.',
     too_many_requests: 'محاولات كتير. استنى شوية وجرّب تاني.',
@@ -556,6 +557,15 @@
     return data;
   }
 
+  /* عدّاد زوار بدون كوكيز ولا IP: مرة واحدة في الجلسة، والسيرفر بيخزن هوية مجهولة لليوم بس. */
+  function countVisit() {
+    try {
+      if (sessionStorage.getItem('qawem_hit')) return;
+      sessionStorage.setItem('qawem_hit', '1');
+      fetch('/api/hit', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+    } catch (_) {}
+  }
+
   async function loadPlan() {
     try {
       const pending = app.statePrefetch || api('/api/state');
@@ -571,6 +581,10 @@
       localStorage.setItem(planCacheKey(), JSON.stringify(app.data));
     } catch (err) {
       if (err.code === 'unauthorized') return showAuth();
+      if (err.code === 'email_unverified') {
+        if (app.user) app.user.verified = false;
+        return showVerify();
+      }
       let cached = null;
       try {
         cached = JSON.parse(localStorage.getItem(planCacheKey()) || 'null');
@@ -1473,6 +1487,7 @@
     stopNature();
     closeUserMenu();
     $('#appView').hidden = true;
+    $('#verifyView').hidden = true;
     $('#authView').hidden = false;
     $('#topnav').hidden = true;
     $('#appActions').hidden = true;
@@ -1480,7 +1495,53 @@
     setTimeout(() => $('#authEmail').focus(), 60);
   }
 
+  function showVerify() {
+    stopNature();
+    closeUserMenu();
+    $('#authView').hidden = true;
+    $('#appView').hidden = true;
+    $('#topnav').hidden = true;
+    $('#appActions').hidden = true;
+    $('#verifyView').hidden = false;
+    $('#verifyEmail').textContent = (app.user && app.user.email) || '';
+    document.title = 'قاوم — فعّل إيميلك';
+  }
+
+  function setVerifyMsg(text) {
+    const box = $('#verifyMsg');
+    box.textContent = text || '';
+    box.hidden = !text;
+  }
+
+  async function verifyCheck() {
+    try {
+      const data = await api('/api/auth/me');
+      if (data && data.user && data.user.verified !== false) {
+        app.user = data.user;
+        await enterApp();
+      } else {
+        setVerifyMsg('لسه مفعّلتش. دوس على اللينك في الإيميل الأول.');
+      }
+    } catch (_) {
+      setVerifyMsg(AUTH_ERRORS.offline);
+    }
+  }
+
+  async function verifyResend() {
+    try {
+      await api('/api/auth/resend', { method: 'POST', body: '{}' });
+      setVerifyMsg('بعتنا اللينك تاني. استنى دقيقة وبص في Spam كمان.');
+    } catch (err) {
+      setVerifyMsg(AUTH_ERRORS[err.code] || AUTH_ERRORS.server_error);
+    }
+  }
+
   async function enterApp() {
+    $('#verifyView').hidden = true;
+    if (app.user && app.user.verified === false) {
+      app.statePrefetch = null;
+      return showVerify();
+    }
     $('#authView').hidden = true;
     $('#appView').hidden = false;
     $('#topnav').hidden = false;
@@ -1684,6 +1745,9 @@
     $('#tabLogin').addEventListener('click', () => setAuthMode('login'));
     $('#tabSignup').addEventListener('click', () => setAuthMode('signup'));
     $('#authForm').addEventListener('submit', submitAuth);
+    $('#verifyCheck').addEventListener('click', verifyCheck);
+    $('#verifyResend').addEventListener('click', verifyResend);
+    $('#verifyLogout').addEventListener('click', logout);
     $('#switchMode').addEventListener('click', () => setAuthMode('signup'));
     $('#authFoot').addEventListener('click', (event) => {
       const btn = event.target.closest('[data-switch]');
@@ -2002,6 +2066,7 @@
       }
     }
     document.body.dataset.ready = 'true';
+    countVisit();
   }
 
   if (document.readyState === 'loading') {
