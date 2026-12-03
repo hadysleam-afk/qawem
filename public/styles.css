@@ -2900,3 +2900,82 @@ body.is-focusing {
 
 .verify-card { display: grid; gap: 12px; text-align: center; margin-top: 40px; }
 .verify-card .btn { width: 100%; }
+
+/* ====================== سطر عن يومك ====================== */
+
+.day-note {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.day-note::placeholder {
+  color: var(--muted);
+}
+
+.day-note:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-style: solid;
+}
+
+/* ====================== شاشة الإحصائيات ====================== */
+
+.stats-inner {
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(80vh, 780px);
+  overflow-y: auto;
+  text-align: right;
+}
+
+.stats-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.stat-card {
+  background: var(--surface-3);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.1;
+}
+
+.stat-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.stat-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stats-inner .rev-days {
+  margin-top: 4px;
+}

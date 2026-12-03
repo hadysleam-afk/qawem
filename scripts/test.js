@@ -320,6 +320,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const countAfter = await page.$$eval('.task', (n) => n.length);
   check('ui.persist_after_reload', countBefore > 0 && countAfter === countBefore, `${countBefore} -> ${countAfter}`);
 
+  /* سطر عن يومك */
+  const noteSel = `.day-card[data-day="${activeDay}"] .day-note`;
+  check('ui.day_note_exists', Boolean(await page.$(noteSel)));
+  await page.type(noteSel, 'يوم حلو');
+  await sleep(700);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('body[data-ready="true"]');
+  const noteAfter = await page.$eval(`.day-card[data-day="${activeDay}"] .day-note`, (n) => n.value);
+  check('ui.day_note_persist', noteAfter === 'يوم حلو', noteAfter);
+
+  /* شاشة الإحصائيات */
+  await page.click('#statsBtn');
+  check('ui.stats_open', await page.$eval('#statsView', (n) => !n.hidden));
+  const statsText = await page.$eval('#statsBody', (n) => n.textContent);
+  check('ui.stats_content', statsText.includes('السلسلة الحالية') && statsText.includes('الأسبوع ده'));
+  await page.click('#statsClose');
+  check('ui.stats_close', await page.$eval('#statsView', (n) => n.hidden));
+
+  /* زر تصدير الأسبوع */
+  check('ui.export_button', Boolean(await page.$('#exportWeekBtn')));
+
   // الوضع الليلي
   await page.click('#themeBtn');
   await sleep(250);

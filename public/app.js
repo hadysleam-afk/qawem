@@ -182,6 +182,7 @@
       if (!Array.isArray(week.days[k])) week.days[k] = [];
     }
     if (typeof week.notes !== 'string') week.notes = '';
+    if (!week.dayNotes || typeof week.dayNotes !== 'object' || Array.isArray(week.dayNotes)) week.dayNotes = {};
     return week;
   }
 
@@ -935,6 +936,22 @@
     tools.append(copy);
 
     card.append(form, tools);
+
+    const note = document.createElement('input');
+    note.type = 'text';
+    note.className = 'day-note';
+    note.placeholder = 'سطر عن يومك…';
+    note.maxLength = 140;
+    note.autocomplete = 'off';
+    note.value = (week.dayNotes && week.dayNotes[key]) || '';
+    note.setAttribute('aria-label', `سطر عن يوم ${DAY_NAMES[dayIndex(key)]}`);
+    note.addEventListener('input', () => {
+      const target = getWeek(app.week);
+      if (note.value.trim()) target.dayNotes[key] = note.value;
+      else delete target.dayNotes[key];
+      scheduleSave();
+    });
+    card.append(note);
     return card;
   }
 
@@ -1098,6 +1115,258 @@
       days.append(col);
     });
     body.append(el('h3', 'rev-sub-title', 'الأسبوع يوم بيوم'), days);
+  }
+
+  /* ====================== الإحصائيات ====================== */
+
+  function allDayEntries() {
+    const entries = [];
+    Object.keys(app.data.weeks || {}).forEach((weekKey) => {
+      const week = app.data.weeks[weekKey];
+      if (!week || !week.days) return;
+      Object.keys(week.days).forEach((dayKey) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) return;
+        const tasks = week.days[dayKey] || [];
+        if (!tasks.length) return;
+        entries.push({ dayKey, done: tasks.filter((t) => t.done).length, total: tasks.length });
+      });
+    });
+    entries.sort((a, b) => (a.dayKey < b.dayKey ? -1 : 1));
+    return entries;
+  }
+
+  function streaks(entries) {
+    const complete = new Set(
+      entries.filter((entry) => entry.total > 0 && entry.done >= entry.total).map((entry) => entry.dayKey)
+    );
+    let longest = 0;
+    let run = 0;
+    let prev = null;
+    entries.forEach((entry) => {
+      if (!complete.has(entry.dayKey)) {
+        run = 0;
+        prev = null;
+        return;
+      }
+      run = prev && iso(addDays(parse(prev), 1)) === entry.dayKey ? run + 1 : 1;
+      if (run > longest) longest = run;
+      prev = entry.dayKey;
+    });
+    const today = todayKey();
+    let current = 0;
+    let cursor = complete.has(today) ? today : iso(addDays(new Date(), -1));
+    while (complete.has(cursor)) {
+      current += 1;
+      cursor = iso(addDays(parse(cursor), -1));
+    }
+    return { current, longest, completeDays: complete.size };
+  }
+
+  function statCard(value, label, sub) {
+    const card = el('div', 'stat-card');
+    card.append(el('strong', 'stat-value', value), el('span', 'stat-label', label));
+    if (sub) card.append(el('span', 'stat-sub', sub));
+    return card;
+  }
+
+  function renderStats() {
+    const body = $('#statsBody');
+    if (!body) return;
+    body.innerHTML = '';
+    const entries = allDayEntries();
+    if (!entries.length) {
+      const empty = el('div', 'empty-state');
+      empty.append(
+        el('p', 'empty-title', 'لسه مفيش أرقام'),
+        el('p', 'empty-text', 'ضيف مهام وعلّم عليها لما تخلصها، وهتلاقي إحصائياتك هنا.')
+      );
+      body.append(empty);
+      return;
+    }
+
+    const { current, longest, completeDays } = streaks(entries);
+    const doneAll = entries.reduce((sum, entry) => sum + entry.done, 0);
+    const totalAll = entries.reduce((sum, entry) => sum + entry.total, 0);
+    const pctAll = totalAll ? Math.round((doneAll / totalAll) * 100) : 0;
+
+    const grid = el('div', 'stats-grid');
+    grid.append(
+      statCard(`${current}`, current === 1 ? 'يوم كامل ورا بعض' : 'أيام كاملة ورا بعض', 'السلسلة الحالية'),
+      statCard(`${longest}`, 'أطول سلسلة', 'رقمك القياسي'),
+      statCard(`${completeDays}`, 'يوم مكتمل', 'كل مهامه خلصت'),
+      statCard(`${pctAll}%`, 'إنجازك الكلي', `${doneAll} من ${totalAll} مهمة`)
+    );
+    body.append(grid);
+
+    const currentWeek = weekReport(app.week);
+    const prevWeek = weekReport(iso(addDays(parse(app.week), -7)));
+    if (currentWeek && currentWeek.total) {
+      const delta = prevWeek && prevWeek.total ? currentWeek.pct - prevWeek.pct : null;
+      const deltaText =
+        delta == null
+          ? 'أول أسبوع بنقارن منه'
+          : delta > 0
+            ? `أحسن من اللي فات بـ ${delta} نقطة`
+            : delta < 0
+              ? `أقل من اللي فات بـ ${Math.abs(delta)} نقطة`
+              : 'زي اللي فات بالظبط';
+      body.append(el('h3', 'rev-sub-title', 'الأسبوع ده'));
+      const hero = el('div', 'rev-hero');
+      hero.append(el('strong', 'rev-pct', `${currentWeek.pct}%`), el('span', 'rev-delta', deltaText));
+      body.append(hero);
+
+      const days = el('div', 'rev-days');
+      currentWeek.byDay.forEach((entry) => {
+        const col = el('div', 'rev-day');
+        const bar = el('div', 'rev-day-bar');
+        const fill = el('span');
+        const pct = entry.total ? Math.round((entry.done / entry.total) * 100) : 0;
+        fill.style.height = `${Math.max(4, pct)}%`;
+        if (pct === 0) fill.classList.add('is-zero');
+        bar.append(fill);
+        col.append(bar, el('small', null, DAY_NAMES[dayIndex(entry.dayKey)].slice(0, 3)));
+        col.setAttribute('title', `${DAY_NAMES[dayIndex(entry.dayKey)]}: ${entry.done} من ${entry.total}`);
+        days.append(col);
+      });
+      body.append(days);
+    }
+  }
+
+  function openStats() {
+    renderStats();
+    $('#statsView').hidden = false;
+  }
+
+  function closeStats() {
+    $('#statsView').hidden = true;
+  }
+
+  /* ====================== تصدير الأسبوع كصورة ====================== */
+
+  function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  async function exportWeekImage() {
+    try {
+      const week = getWeek(app.week);
+      const report = weekReport(app.week);
+      try {
+        await Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 3000))]);
+      } catch (_) {}
+
+      const dark = document.documentElement.dataset.theme === 'dark';
+      const colors = dark
+        ? { bg: '#0d1214', panel: '#121a1c', text: '#e9efee', muted: '#8c9b99', accent: '#2fa886', line: '#232e30' }
+        : { bg: '#f6f5f0', panel: '#ffffff', text: '#121a1c', muted: '#6d787a', accent: '#0e7a5f', line: '#e5e3da' };
+
+      const W = 1080;
+      const PAD = 64;
+      const RIGHT = W - PAD;
+      const cardH = 132;
+      const gap = 14;
+      const H = 262 + 7 * (cardH + gap) + 130;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      const font = (weight, size) => `${weight} ${size}px Cairo, sans-serif`;
+
+      ctx.fillStyle = colors.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      /* الترويسة */
+      ctx.fillStyle = colors.accent;
+      ctx.font = font(800, 60);
+      ctx.fillText('قاوم', RIGHT, 92);
+      ctx.fillStyle = colors.muted;
+      ctx.font = font(600, 30);
+      ctx.fillText($('#weekLabel').textContent || 'أسبوعك', RIGHT, 152);
+      const pct = report && report.total ? report.pct : 0;
+      ctx.fillStyle = colors.text;
+      ctx.font = font(800, 44);
+      ctx.textAlign = 'left';
+      ctx.fillText(`${pct}%`, PAD, 92);
+      ctx.textAlign = 'right';
+
+      /* شريط الإنجاز */
+      rrect(ctx, PAD, 190, W - 2 * PAD, 26, 13);
+      ctx.fillStyle = colors.line;
+      ctx.fill();
+      if (pct > 0) {
+        const fillW = Math.max(26, ((W - 2 * PAD) * pct) / 100);
+        rrect(ctx, W - PAD - fillW, 190, fillW, 26, 13);
+        ctx.fillStyle = colors.accent;
+        ctx.fill();
+      }
+
+      /* الأيام */
+      let y = 262;
+      weekKeys(app.week).forEach((dayKey) => {
+        const tasks = week.days[dayKey] || [];
+        const done = tasks.filter((t) => t.done).length;
+        const note = (week.dayNotes && week.dayNotes[dayKey]) || '';
+
+        rrect(ctx, PAD, y, W - 2 * PAD, cardH, 20);
+        ctx.fillStyle = colors.panel;
+        ctx.fill();
+
+        ctx.fillStyle = colors.text;
+        ctx.font = font(700, 32);
+        const d = parse(dayKey);
+        ctx.fillText(`${DAY_NAMES[dayIndex(dayKey)]} ${d.getDate()} ${MONTHS[d.getMonth()]}`, RIGHT - 28, y + 38);
+        ctx.fillStyle = done && done === tasks.length ? colors.accent : colors.muted;
+        ctx.font = font(600, 26);
+        ctx.textAlign = 'left';
+        ctx.fillText(tasks.length ? `${done}/${tasks.length}` : 'فاضي', PAD + 28, y + 38);
+        ctx.textAlign = 'right';
+
+        ctx.font = font(400, 25);
+        let lineY = y + 72;
+        const shown = tasks.length > 2 ? tasks.slice(0, 1) : tasks.slice(0, 2);
+        shown.forEach((task) => {
+          ctx.fillStyle = task.done ? colors.accent : colors.muted;
+          ctx.fillText(task.done ? '✓' : '○', RIGHT - 28, lineY);
+          ctx.fillStyle = colors.text;
+          const title = task.title.length > 34 ? `${task.title.slice(0, 33)}…` : task.title;
+          ctx.fillText(title, RIGHT - 64, lineY);
+          lineY += 32;
+        });
+        if (tasks.length > shown.length) {
+          ctx.fillStyle = colors.muted;
+          ctx.fillText(`+${tasks.length - shown.length} مهمة كمان`, RIGHT - 64, lineY);
+        } else if (!tasks.length && note) {
+          ctx.fillStyle = colors.muted;
+          ctx.fillText(note.length > 40 ? `${note.slice(0, 39)}…` : note, RIGHT - 28, lineY);
+        }
+        y += cardH + gap;
+      });
+
+      /* التذييل */
+      ctx.fillStyle = colors.muted;
+      ctx.font = font(600, 26);
+      ctx.textAlign = 'center';
+      ctx.fillText('قاوم — مخطط أسبوعك', W / 2, y + 36);
+      ctx.font = font(700, 24);
+      ctx.fillText('Hady Sleam', W / 2, y + 76);
+
+      const link = document.createElement('a');
+      link.download = `qawem-week-${app.week}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /* ====================== وضع التركيز ====================== */
@@ -2014,6 +2283,27 @@
         reviewToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         reviewToggle.textContent = open ? 'اقفل الملخص' : 'اعرض الملخص';
         if (open) renderReview();
+      });
+    }
+
+    const statsBtn = $('#statsBtn');
+    if (statsBtn) statsBtn.addEventListener('click', openStats);
+    const statsOverlay = $('#statsView');
+    if (statsOverlay) {
+      $('#statsClose').addEventListener('click', closeStats);
+      statsOverlay.addEventListener('click', (event) => {
+        if (event.target === statsOverlay) closeStats();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !statsOverlay.hidden) closeStats();
+      });
+    }
+
+    const exportBtn = $('#exportWeekBtn');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', async () => {
+        const ok = await exportWeekImage();
+        showToast(ok ? 'الصورة نزلت، جاهزة للمشاركة' : 'معرفتش أعمل الصورة دلوقتي', false);
       });
     }
 
