@@ -89,6 +89,42 @@ function rateLimit(key, max, windowMs) {
   return bucket.count <= max;
 }
 
+/* عدّادات عالمية في قاعدة البيانات: نفس المفتاح بيتحسب من كل مكان في العالم،
+   مش لكل موقع على حدة. المفاتيح متخزنة مشفّرة (بملح) فمفيش IP خام في الداتابيز. */
+let rateSalt = null;
+
+async function rateKey(store, raw) {
+  if (!rateSalt) {
+    rateSalt = await store.getMeta('rate_salt');
+    if (!rateSalt) rateSalt = await store.setMetaIfAbsent('rate_salt', crypto.randomBytes(24).toString('hex'));
+  }
+  return 'r_' + sha256(`${rateSalt}|${raw}`).slice(0, 40);
+}
+
+async function dbLimit(store, rawKey, max, windowMs) {
+  try {
+    const key = await rateKey(store, rawKey);
+    const { rows } = await store.query(
+      `INSERT INTO rate_limits (key, count, reset_at)
+       VALUES ($1, 1, now() + ($2::int * interval '1 millisecond'))
+       ON CONFLICT (key) DO UPDATE SET
+         count = CASE WHEN rate_limits.reset_at <= now() THEN 1 ELSE rate_limits.count + 1 END,
+         reset_at = CASE WHEN rate_limits.reset_at <= now()
+                         THEN now() + ($2::int * interval '1 millisecond')
+                         ELSE rate_limits.reset_at END
+       RETURNING count`,
+      [key, windowMs]
+    );
+    if (Math.random() < 0.03) {
+      store.query('DELETE FROM rate_limits WHERE reset_at < now()', []).catch(() => {});
+    }
+    return Number(rows[0] && rows[0].count) <= max;
+  } catch (err) {
+    console.error('[qawem] rate-limit store error:', err && err.message);
+    return true; // العدّاد المحلي في نفس الـ isolate لسه شغّال
+  }
+}
+
 function sameOrigin(request) {
   const site = request.headers.get('sec-fetch-site');
   if (site && site !== 'same-origin' && site !== 'none') return false;
@@ -161,6 +197,7 @@ const SCHEMA = [
     PRIMARY KEY (day, vid)
   )`,
   `CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, count INT NOT NULL DEFAULT 0, reset_at TIMESTAMPTZ NOT NULL)`,
 ];
 
 function normalizeResult(data) {
@@ -465,7 +502,9 @@ function checkPassword(value, email = '') {
 
 async function handleSignup(request, store, env) {
   const cookies = new Headers();
-  if (!rateLimit(`signup:${clientIp(request)}`, 8, 60 * 60 * 1000)) {
+  const ip = clientIp(request);
+  // 40/ساعة لكل IP: الفصل كله ممكن يبقى على شبكة واحدة، فالسقف لازم يستوعب دفعة تسجيل حقيقية.
+  if (!rateLimit(`signup:${ip}`, 40, 60 * 60 * 1000) || !(await dbLimit(store, `signup:ip:${ip}`, 40, 60 * 60 * 1000))) {
     return sendJson(429, { error: 'too_many_requests' });
   }
   const body = await readJson(request, MAX_JSON);
@@ -504,7 +543,7 @@ async function handleSignup(request, store, env) {
 async function handleLogin(request, store) {
   const cookies = new Headers();
   const ip = clientIp(request);
-  if (!rateLimit(`login-ip:${ip}`, 30, 15 * 60 * 1000)) {
+  if (!rateLimit(`login-ip:${ip}`, 60, 15 * 60 * 1000) || !(await dbLimit(store, `login:ip:${ip}`, 60, 15 * 60 * 1000))) {
     return sendJson(429, { error: 'too_many_requests' });
   }
   const body = await readJson(request, MAX_JSON);
@@ -514,7 +553,7 @@ async function handleLogin(request, store) {
   if (!email || typeof password !== 'string' || !password) {
     return sendJson(400, { error: 'invalid_credentials' });
   }
-  if (!rateLimit(`login:${ip}:${email}`, 8, 15 * 60 * 1000)) {
+  if (!rateLimit(`login:${ip}:${email}`, 8, 15 * 60 * 1000) || !(await dbLimit(store, `login:em:${email}`, 8, 15 * 60 * 1000))) {
     return sendJson(429, { error: 'too_many_requests' });
   }
 
@@ -548,6 +587,9 @@ async function handleDeleteAccount(request, store) {
     return sendJson(403, { error: 'wrong_password' });
   }
   await store.deleteUser(session.user.id);
+  try {
+    await store.query('DELETE FROM rate_limits WHERE key = $1', [await rateKey(store, `login:em:${session.user.email}`)]);
+  } catch (_) {}
   setSessionCookie(cookies, '', 0);
   return sendJson(200, { ok: true }, cookies);
 }
