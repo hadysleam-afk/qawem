@@ -6,9 +6,9 @@
  */
 
 import crypto from 'node:crypto';
-import './email.js'; // نفس ملف القواعد اللي الواجهة بتستخدمه؛ بيرفع globalThis.QawemEmail
+import emailModule from './email.js'; // نفس ملف القواعد اللي الواجهة بتستخدمه (UMD: CommonJS أو global)
 
-const emailApi = globalThis.QawemEmail || {};
+const emailApi = emailModule && typeof emailModule.isValidEmail === 'function' ? emailModule : globalThis.QawemEmail || {};
 const isValidEmail = emailApi.isValidEmail;
 const normalizeEmail = emailApi.normalizeEmail;
 const EMAIL_MESSAGE_AR = emailApi.MESSAGE_AR;
