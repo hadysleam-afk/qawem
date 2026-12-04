@@ -739,6 +739,15 @@ async function serveStatic(request, env, pathname) {
   }
   const assetRequest = new Request(request.url, { method: request.method === 'HEAD' ? 'GET' : request.method, headers: request.headers });
   const res = await env.ASSETS.fetch(assetRequest);
+  // Pages بترجّع صفحة البداية لأي مسار مش موجود (soft 404)؛ بنحوّلها 404 حقيقي
+  // عشان ملفات زي /package.json أو /README.md ماتبانش موجودة.
+  const isHtml = String(res.headers.get('content-type') || '').includes('text/html');
+  const isRealHtml = pathname === '/' || pathname === '/index.html' || pathname === '/privacy.html';
+  if (res.status === 404 || (isHtml && !isRealHtml)) {
+    const notFound = new Headers({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    applySecurityHeaders(notFound);
+    return new Response(request.method === 'HEAD' ? null : 'مش موجود', { status: 404, headers: notFound });
+  }
   const headers = new Headers(res.headers);
   applySecurityHeaders(headers);
   headers.set(
