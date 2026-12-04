@@ -115,7 +115,7 @@ async function dbLimit(store, rawKey, max, windowMs) {
        RETURNING count`,
       [key, windowMs]
     );
-    if (Math.random() < 0.03) {
+    if (Math.random() < 0.05) {
       store.query('DELETE FROM rate_limits WHERE reset_at < now()', []).catch(() => {});
     }
     return Number(rows[0] && rows[0].count) <= max;
@@ -198,6 +198,7 @@ const SCHEMA = [
   )`,
   `CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, count INT NOT NULL DEFAULT 0, reset_at TIMESTAMPTZ NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS rate_limits_reset_idx ON rate_limits (reset_at)`,
 ];
 
 function normalizeResult(data) {
@@ -222,21 +223,64 @@ function createStore(env) {
   const host = new URL(conn).hostname;
   const endpoint = `https://${host}/sql`;
 
+  // قاطع دائرة: لو الداتابيز وقعت، الـ API يرد 503 فورًا بدل ما يستنى.
+  let breakerUntil = 0;
+  let failures = 0;
+
   async function query(text, params = []) {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Neon-Connection-String': conn,
-        'Neon-Pool-Opt-In': 'true',
-      },
-      body: JSON.stringify({ query: text, params }),
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!res.ok) {
-      const detail = (await res.text()).slice(0, 300);
-      throw new Error(`neon_${res.status}: ${detail}`);
+    if (Date.now() < breakerUntil) throw codeErr('unavailable');
+    let res;
+    try {
+      res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Neon-Connection-String': conn,
+          'Neon-Pool-Opt-In': 'true',
+        },
+        body: JSON.stringify({ query: text, params }),
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch (_) {
+      failures += 1;
+      if (failures >= 3) {
+        breakerUntil = Date.now() + 20000;
+        failures = 0;
+      }
+      throw codeErr('unavailable');
     }
+    if (res.status >= 500) {
+      failures += 1;
+      if (failures >= 3) {
+        breakerUntil = Date.now() + 20000;
+        failures = 0;
+      }
+      throw codeErr('unavailable');
+    }
+    if (!res.ok) {
+      const text = (await res.text()).slice(0, 500);
+      let pgCode = '';
+      let pgMsg = text;
+      try {
+        const parsed = JSON.parse(text);
+        pgCode = String(parsed.code || '');
+        pgMsg = String(parsed.message || text);
+      } catch (_) {}
+      if (pgCode === '23505') {
+        // إيميل مكرر: خطأ متوقع في التسجيل، مش عطل في الداتابيز
+        const dup = codeErr('23505');
+        dup.message = pgMsg;
+        throw dup;
+      }
+      console.error('[qawem] db error:', res.status, pgCode, pgMsg);
+      failures += 1;
+      if (failures >= 3) {
+        breakerUntil = Date.now() + 20000;
+        failures = 0;
+      }
+      throw codeErr('unavailable');
+    }
+    failures = 0;
     return normalizeResult(await res.json());
   }
 
@@ -430,6 +474,14 @@ async function startSession(store, headers, user) {
   const token = crypto.randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400 * 1000).toISOString();
   await store.createSession({ tokenHash: sha256(token), userId: user.id, expiresAt });
+  // سقف 20 جلسة للحساب الواحد + تنظيف المنتهية: تسجيل دخول متكرر مايكبرش الجدول
+  store
+    .query(
+      `DELETE FROM sessions WHERE user_id = $1 AND (expires_at < now() OR token_hash IN (
+         SELECT token_hash FROM sessions WHERE user_id = $1 ORDER BY expires_at DESC OFFSET 20))`,
+      [user.id]
+    )
+    .catch(() => {});
   setSessionCookie(headers, token, SESSION_DAYS * 86400);
 }
 
@@ -504,7 +556,11 @@ async function handleSignup(request, store, env) {
   const cookies = new Headers();
   const ip = clientIp(request);
   // 40/ساعة لكل IP: الفصل كله ممكن يبقى على شبكة واحدة، فالسقف لازم يستوعب دفعة تسجيل حقيقية.
-  if (!rateLimit(`signup:${ip}`, 40, 60 * 60 * 1000) || !(await dbLimit(store, `signup:ip:${ip}`, 40, 60 * 60 * 1000))) {
+  if (
+    !rateLimit(`signup:${ip}`, 40, 60 * 60 * 1000) ||
+    !(await dbLimit(store, `signup:ip:${ip}`, 40, 60 * 60 * 1000)) ||
+    !(await dbLimit(store, 'signup:global', 400, 60 * 60 * 1000))
+  ) {
     return sendJson(429, { error: 'too_many_requests' });
   }
   const body = await readJson(request, MAX_JSON);
@@ -543,7 +599,11 @@ async function handleSignup(request, store, env) {
 async function handleLogin(request, store) {
   const cookies = new Headers();
   const ip = clientIp(request);
-  if (!rateLimit(`login-ip:${ip}`, 60, 15 * 60 * 1000) || !(await dbLimit(store, `login:ip:${ip}`, 60, 15 * 60 * 1000))) {
+  if (
+    !rateLimit(`login-ip:${ip}`, 60, 15 * 60 * 1000) ||
+    !(await dbLimit(store, `login:ip:${ip}`, 60, 15 * 60 * 1000)) ||
+    !(await dbLimit(store, 'auth:global', 6000, 60 * 60 * 1000))
+  ) {
     return sendJson(429, { error: 'too_many_requests' });
   }
   const body = await readJson(request, MAX_JSON);
@@ -649,7 +709,7 @@ async function sendMail(env, { to, subject, html, text }) {
         htmlContent: html,
         textContent: text,
       }),
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(5000),
     });
     return { ok: res.ok };
   } catch (_) {
@@ -718,6 +778,9 @@ let visitSalt = null;
 
 async function handleHit(request, store) {
   if (!rateLimit(`hit:${clientIp(request)}`, 60, 60 * 60 * 1000)) {
+    return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (!(await dbLimit(store, 'hit:global', 30000, 60 * 60 * 1000))) {
     return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
   }
   if (!visitSalt) visitSalt = await store.setMetaIfAbsent('visit_salt', crypto.randomBytes(24).toString('hex'));
@@ -818,6 +881,7 @@ export default {
 
       return serveStatic(request, env, pathname);
     } catch (err) {
+      if (err.code === 'unavailable') return sendJson(503, { error: 'server_error' }, { 'Retry-After': '20' });
       if (err.code === 'too_large') return sendJson(413, { error: 'too_large' });
       if (err.code === 'bad_json') return sendJson(400, { error: 'bad_json' });
       if (err.code === 'bad_content_type') return sendJson(415, { error: 'bad_content_type' });
