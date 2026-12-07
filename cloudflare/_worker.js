@@ -510,10 +510,50 @@ function sendJson(status, body, extra) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+const decoder = new TextDecoder();
+
+/** بيقرأ الجسم من الستريم ويقف عند الحد بالبايت: الطلب الكبير مايتخزنش في الذاكرة أصلًا. */
+async function readBodyText(request, limit) {
+  const stream = request.body;
+  if (!stream) return '';
+  const reader = stream.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) {
+        try {
+          await reader.cancel(); // الباقي مايتقراش خالص
+        } catch (_) {}
+        throw codeErr('too_large');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch (_) {}
+  }
+  if (!size) return '';
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return decoder.decode(bytes);
+}
+
 async function readJson(request, limit) {
   const type = String(request.headers.get('content-type') || '');
   if (!type.includes('application/json')) throw codeErr('bad_content_type');
-  const raw = await request.text();
+  // الحجم المعلن فحص سريع، والحد الحقيقي على البايتات اللي بتتقرأ فعلًا من الستريم.
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > limit) throw codeErr('too_large');
+  const raw = await readBodyText(request, limit);
   if (raw.length > limit) throw codeErr('too_large');
   if (!raw) return {};
   try {
@@ -599,10 +639,10 @@ async function handleSignup(request, store, env) {
 async function handleLogin(request, store) {
   const cookies = new Headers();
   const ip = clientIp(request);
+  // سقف الحجم لكل IP بيتفحص قبل أي تحقق، فمفيش محاولات غير محدودة تستهلك المعالج.
   if (
     !rateLimit(`login-ip:${ip}`, 60, 15 * 60 * 1000) ||
-    !(await dbLimit(store, `login:ip:${ip}`, 60, 15 * 60 * 1000)) ||
-    !(await dbLimit(store, 'auth:global', 6000, 60 * 60 * 1000))
+    !(await dbLimit(store, `login:ip:${ip}`, 60, 15 * 60 * 1000))
   ) {
     return sendJson(429, { error: 'too_many_requests' });
   }
@@ -613,15 +653,26 @@ async function handleLogin(request, store) {
   if (!email || typeof password !== 'string' || !password) {
     return sendJson(400, { error: 'invalid_credentials' });
   }
-  if (!rateLimit(`login:${ip}:${email}`, 8, 15 * 60 * 1000) || !(await dbLimit(store, `login:em:${email}`, 8, 15 * 60 * 1000))) {
-    return sendJson(429, { error: 'too_many_requests' });
-  }
 
   const user = await store.findUserByEmail(email);
   const ok = user ? verifyPassword(password, user.passHash) : verifyPassword(password, 'scrypt$16384$8$1$00$00');
+
+  /* العدّادات بتتحسب على المحاولات الغلط بس، والكلمة الصح بتعدّي قبلها.
+     قبل كده كل محاولة كانت بتتحسب، فأي حد يقدر يقفل دخول أي حساب (حتى حساب هادي)
+     بثمانية تخمينات غلط كل ربع ساعة. كده القفل على التخمين نفسه، مش على صاحب الحساب. */
   if (!ok || !user) {
+    const allowed =
+      rateLimit(`login-fail:${ip}:${email}`, 8, 15 * 60 * 1000) &&
+      (await dbLimit(store, `login-fail:em:${email}`, 20, 15 * 60 * 1000)) &&
+      (await dbLimit(store, 'login-fail:global', 4000, 60 * 60 * 1000));
+    if (!allowed) return sendJson(429, { error: 'too_many_requests' });
     return sendJson(401, { error: 'invalid_credentials' });
   }
+
+  // دخول ناجح: نمسح عدّاد فشل الإيميل ده (أفضل جهد، مش شرط للدخول)
+  try {
+    await store.query('DELETE FROM rate_limits WHERE key = $1', [await rateKey(store, `login-fail:em:${email}`)]);
+  } catch (_) {}
 
   await startSession(store, cookies, user);
   return sendJson(200, { user: publicUser(user) }, cookies);
